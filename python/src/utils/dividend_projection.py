@@ -116,14 +116,7 @@ class DividendProjection:
         Compound annual growth rate of portfolio value over the projection
         period, as a decimal fraction. This is a BLENDED output figure
         reflecting capital growth + dividend reinvestment + contribution
-        timing all together - distinct from capital_growth_rate, which is
-        an input assumption about price appreciation alone.
-
-        NOTE: since contributions are added throughout the period, this
-        is not a pure "return on initial capital" figure - it's the
-        annualized growth rate of total value, including new money added.
-        For a cleaner read on investment performance alone, use
-        investment_only_growth instead.
+        timing all together.
         """
         years_elapsed = len(self.years)
         if years_elapsed == 0 or self.starting_portfolio_value <= 0:
@@ -149,9 +142,9 @@ class DividendProjection:
         """
         if self.annual_contribution <= 0:
             return None
-        for y in self.years:
+        for years_elapsed, y in enumerate(self.years, start=1):
             if y.annual_dividend >= self.annual_contribution:
-                return y.year
+                return years_elapsed
         return None
 
     def as_dict(self) -> dict:
@@ -465,19 +458,17 @@ def project_portfolio_dividends(
     """
     Projects portfolio value and annual dividend income.
 
-    Each year:
-      - annual_dividend = portfolio_value * yield_rate (at start of year)
-      - portfolio_value grows by: the dividend (if reinvested), the
-        annual contribution, AND capital_growth_rate (price appreciation,
-        independent of dividends/contributions)
-      - yield_rate compounds by dividend_growth_rate, modeling rising
-        yield-on-cost as the underlying companies raise their payouts
+    The returned year labels start with the next calendar year; compounding
+    and inflation calculations use elapsed projection years.
+
+    Annual contributions are invested in equal monthly amounts. Each
+    projected year's annual_dividend sums monthly income across that year;
+    reinvested dividends and capital/dividend growth compound monthly.
 
     Without capital_growth_rate, the projection only reflects dividends
     and contributions - which understates real-world portfolio growth,
     since share price appreciation is usually the dominant driver of
-    portfolio value over time. Pass 0.0 explicitly if you want the old
-    contributions-and-dividends-only behavior.
+    portfolio value over time.
 
     If current_portfolio_value is not provided, it is read automatically
     via get_current_portfolio_value().
@@ -491,17 +482,11 @@ def project_portfolio_dividends(
 
     If capital_growth_rate is not provided, it is calculated automatically
     from historical deposits and current value via
-    calculate_capital_growth_rate(). NOTE: unlike dividend growth (which
-    has a real causal anchor in company payout policy), future price
-    growth is fundamentally not predictable from history the same way -
-    markets move in multi-year cycles that don't repeat on schedule. This
-    default is a reasonable starting point, not a forecast - consider
-    letting users override it in the dashboard.
+    calculate_capital_growth_rate().
 
     inflation_rate is used only to compute real_portfolio_value and
-    real_annual_dividend on each ProjectionYear (today's-money
-    equivalents), and defaults to a flat 2.5% assumption. It does not
-    affect the nominal projection math at all.
+    real_annual_dividend on each ProjectionYear, and defaults to a
+    flat 2.5% assumption. It does not affect the nominal projection math at all.
     """
     if current_portfolio_value is None:
         current_portfolio_value = get_current_portfolio_value()
@@ -522,24 +507,33 @@ def project_portfolio_dividends(
     portfolio_value = current_portfolio_value
     yield_rate = current_yield
     cumulative_contributions = 0.0
+    monthly_contribution = annual_contribution / 12
+    monthly_capital_growth_factor = (1 + capital_growth_rate) ** (1 / 12)
+    monthly_dividend_growth_factor = (1 + dividend_growth_rate) ** (1 / 12)
     projection_years: list[ProjectionYear] = []
 
-    for year in range(1, years + 1):
-        annual_dividend = portfolio_value * yield_rate
+    current_year = datetime.now(tz=UTC).year
+    for years_elapsed in range(1, years + 1):
+        projected_year = current_year + years_elapsed
+        annual_dividend = 0.0
 
-        if reinvest:
-            portfolio_value += annual_dividend
-        portfolio_value += annual_contribution
+        for _ in range(12):
+            portfolio_value += monthly_contribution
+            monthly_dividend = portfolio_value * yield_rate / 12
+            annual_dividend += monthly_dividend
+
+            if reinvest:
+                portfolio_value += monthly_dividend
+            portfolio_value *= monthly_capital_growth_factor
+            yield_rate *= monthly_dividend_growth_factor
+
         cumulative_contributions += annual_contribution
-        portfolio_value *= 1 + capital_growth_rate
 
-        yield_rate *= 1 + dividend_growth_rate
-
-        inflation_factor = (1 + inflation_rate) ** year
+        inflation_factor = (1 + inflation_rate) ** years_elapsed
 
         projection_years.append(
             ProjectionYear(
-                year=year,
+                year=projected_year,
                 portfolio_value=portfolio_value,
                 annual_dividend=annual_dividend,
                 yield_on_cost=(

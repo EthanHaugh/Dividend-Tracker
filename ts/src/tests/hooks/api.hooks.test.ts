@@ -1,6 +1,9 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { useListCompanyTotals } from "../../hooks/api.hooks";
+import {
+  useGetDividendProjections,
+  useListCompanyTotals,
+} from "../../hooks/api.hooks";
 
 describe("useListCompanyTotals", () => {
   const fetchMock = vi.fn();
@@ -15,6 +18,7 @@ describe("useListCompanyTotals", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.unstubAllGlobals();
     fetchMock.mockReset();
   });
@@ -31,5 +35,34 @@ describe("useListCompanyTotals", () => {
 
     expect(params.getAll("filters")).toEqual(["AAPL_US_EQ", "ADM_US_EQ"]);
     expect(requestUrl).not.toContain("AAPL_US_EQ,");
+  });
+});
+
+describe("useGetDividendProjections", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: {} }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  test("converts monthly contributions to the annual API amount", async () => {
+    renderHook(() => useGetDividendProjections(10, true, 1000));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+
+    const requestUrl = String(fetchMock.mock.calls[0][0]);
+    const params = new URL(requestUrl, "http://localhost").searchParams;
+    expect(params.get("annual_contributions")).toBe("12000");
   });
 });

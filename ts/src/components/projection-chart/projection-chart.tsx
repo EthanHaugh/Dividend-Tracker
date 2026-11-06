@@ -12,20 +12,18 @@ type SeriesKey = "dividends" | "contributions" | "portfolioValue";
 
 const SERIES_OPTIONS: { label: string; value: SeriesKey }[] = [
     { label: "Dividends", value: "dividends" },
-    { label: "Contributions", value: "contributions" },
     { label: "Portfolio Value", value: "portfolioValue" },
 ];
 
 export function DividendProjectionsChart() {
     const [reinvest, setReinvest] = useState<boolean>(false)
     const [projectionYears, setProjectionYears] = useState<number | null>(10)
-    const [yearlyContributions, setYearlyContributions] = useState<number | null>(1000)
+    const [monthlyContribution, setMonthlyContribution] = useState<number | null>(1000)
     const [visibleSeries, setVisibleSeries] = useState<SeriesKey[]>([
         "dividends",
-        "contributions",
     ]);
 
-    const { data, isLoading } = useGetDividendProjections(projectionYears, reinvest, yearlyContributions);
+    const { data, isLoading } = useGetDividendProjections(projectionYears, reinvest, monthlyContribution);
 
     const onReinvestChange = (value: boolean) => {
         setReinvest(value)
@@ -33,8 +31,8 @@ export function DividendProjectionsChart() {
     const onProjectionYearsChange = (value: number | null) => {
         setProjectionYears(value)
     }
-    const onYearlyContributionsChange = (value: number | null) => {
-        setYearlyContributions(value)
+    const onMonthlyContributionChange = (value: number | null) => {
+        setMonthlyContribution(value)
     }
 
     const years = data?.years.map((item) => item.year.toString()) ?? [];
@@ -75,8 +73,8 @@ export function DividendProjectionsChart() {
 
     return (
         <>
-            <Row justify={'space-between'} className="mt-4">
-                <Col span={8}>
+            <Row justify={'start'} className="mt-4">
+                <Col span={7}>
                     <Row justify={'space-between'}>
                         <Col span={6} >
                             <Typography.Text className={styles.label}>Years to Predict</Typography.Text>
@@ -104,13 +102,13 @@ export function DividendProjectionsChart() {
                             />
                         </Col>
                         <Col span={10} >
-                            <Typography.Text className={styles.label}>Yearly Contributions</Typography.Text>
+                            <Typography.Text className={styles.label}>Monthly Contribution</Typography.Text>
                             <InputNumber
                                 prefix="£"
                                 variant="filled"
-                                placeholder="Contributions / Year"
-                                onChange={onYearlyContributionsChange}
-                                value={yearlyContributions}
+                                placeholder="Contribution / Month"
+                                onChange={onMonthlyContributionChange}
+                                value={monthlyContribution}
                                 min={0}
                                 max={100000}
                                 className={styles.dataEntry}
@@ -118,7 +116,7 @@ export function DividendProjectionsChart() {
                         </Col>
                     </Row>
                 </Col>
-                <Col span={5}>
+                <Col span={10}>
                     <Row justify="center" align="middle">
                         <Typography.Title level={5} className="mr-2 mb-0">
                             Dividend Yearly Projections
@@ -133,14 +131,14 @@ export function DividendProjectionsChart() {
                         </Typography.Text>
                     </Row>
                 </Col>
-                <Col span={8}>
+                <Col span={7}>
                     <Row justify="end">
                         <Select
                             mode="multiple"
                             value={visibleSeries}
                             onChange={(value: SeriesKey[]) => setVisibleSeries(value)}
                             options={SERIES_OPTIONS}
-                            style={{ minWidth: 240 }}
+                            style={{ minWidth: 120 }}
                             placeholder="Select data to show"
                             allowClear={false}
                         />
@@ -153,7 +151,7 @@ export function DividendProjectionsChart() {
                     align="middle"
                     style={{ height: 300, backgroundColor: "#02010a" }}
                 >
-                    <Empty description="Select dividends or contributions to see your projection" />
+                    <Empty description="Select Dividends or Portfolio Value to see your projection" />
                 </Row>
             ) : (
                 <Row>

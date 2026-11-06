@@ -191,9 +191,9 @@ export function useHealthCheck() {
   };
 }
 
-export function useGetDividendProjections(years: number | null, reinvest: boolean | null, contributions: number | null) {
+export function useGetDividendProjections(years: number | null, reinvest: boolean | null, monthlyContribution: number | null) {
   const { data: fullData, ...rest } = useFetch<{ data: DividendProjectionsResponse }>(
-    `${BASE_URL}/dividend-projection?years=${years}&reinvest=${reinvest}&annual_contributions=${contributions}`
+    `${BASE_URL}/dividend-projection?years=${years}&reinvest=${reinvest}&annual_contributions=${(monthlyContribution ?? 0) * 12}`
   );
 
   return {
