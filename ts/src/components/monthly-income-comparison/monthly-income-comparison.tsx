@@ -146,7 +146,7 @@ export function MonthlyIncomeComparisonChart() {
                 <Row
                     justify="center"
                     align="middle"
-                    style={{ height: 320, backgroundColor: "#02010a" }}
+                    style={{ height: 320 }}
                 >
                     <Empty description="Select at least one year to view monthly income" />
                 </Row>
@@ -154,7 +154,6 @@ export function MonthlyIncomeComparisonChart() {
                 <Row>
                     <LineChart
                         loading={isLoading}
-                        sx={{ backgroundColor: "#02010a" }}
                         xAxis={[
                             {
                                 data: months.map((monthPoint) => monthPoint.month_label),
@@ -171,6 +170,7 @@ export function MonthlyIncomeComparisonChart() {
                                 label: metricMode === "monthly" ? "Income (£)" : "Cumulative (£)",
                                 tickLabelStyle: { fill: AXIS_COLOUR },
                                 labelStyle: { fill: AXIS_COLOUR },
+                                disableLine: true,
                             },
                         ]}
                         series={series}

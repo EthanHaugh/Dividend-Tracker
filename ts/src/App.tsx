@@ -47,7 +47,7 @@ function App() {
           <Spin size="large" />
         </div>
       ) : healthStatusCode === 200 ? (
-        <Layout>
+        <Layout className={styles.appShell}>
           <Header className={styles.header}>
             <Row
               className={styles.headerTitle}
@@ -86,7 +86,6 @@ function App() {
               <DividendsTable />
             </Row>
           </Content>
-          <Footer />
         </Layout>
       ) : (
         <div className={styles.serverErrorParent}>

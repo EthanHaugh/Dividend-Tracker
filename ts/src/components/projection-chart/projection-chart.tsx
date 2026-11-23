@@ -149,7 +149,7 @@ export function DividendProjectionsChart() {
                 <Row
                     justify="center"
                     align="middle"
-                    style={{ height: 300, backgroundColor: "#02010a" }}
+                    style={{ height: 300 }}
                 >
                     <Empty description="Select Dividends or Portfolio Value to see your projection" />
                 </Row>
@@ -157,9 +157,6 @@ export function DividendProjectionsChart() {
                 <Row>
                     <LineChart
                         loading={isLoading}
-                        sx={{
-                            backgroundColor: "#02010a",
-                        }}
                         xAxis={[
                             {
                                 data: years,
@@ -174,6 +171,7 @@ export function DividendProjectionsChart() {
                         yAxis={[
                             {
                                 width: 50,
+                                disableLine: true,
                                 tickLabelStyle: { fill: AXIS_COLOUR },
                                 labelStyle: { fill: AXIS_COLOUR },
                             },
@@ -183,6 +181,7 @@ export function DividendProjectionsChart() {
                                         id: PORTFOLIO_AXIS_ID,
                                         position: "right" as const,
                                         width: 70,
+                                        disableLine: true,
                                         tickLabelStyle: { fill: AXIS_COLOUR },
                                         labelStyle: { fill: AXIS_COLOUR },
                                     },
