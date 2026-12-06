@@ -83,12 +83,8 @@ export function DividendsTable() {
     }
   }
 
-  const handleSelect = (ticker: string) => {
-    setTickers((prev) => {
-      const next = [...prev, ticker]
-      setFilters(next)
-      return next
-    })
+  const handleSelect = (ticker: string[]) => {
+    setTickers(ticker)
   }
 
   const handleSelectClear = () => {

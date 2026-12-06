@@ -6,7 +6,7 @@ export interface DividendsTableHeaderProps {
     isLoading: boolean;
     total_count: number;
     selectOnOpen: (open: boolean) => void;
-    selectOnSelect: (ticker: string) => void;
+    selectOnSelect: (ticker: string[]) => void;
     selectOnClear: () => void;
     searchOnChange: (value: string) => void;
 }
@@ -18,7 +18,7 @@ export function DividendsTableHeader({ isLoading, total_count, selectOnOpen, sel
     return (
         <Row justify={"space-between"} className={styles.row} gutter={5} data-testid="dividends-table-header">
             {isLoading ? <Skeleton /> :
-                <Row align="middle" gutter={5}>
+                <Row align="middle" gutter={5} data-testid="company-count">
                     <Col>
                         <Typography.Title level={3} type="secondary" style={{ margin: 0 }}>
                             {total_count}
@@ -43,7 +43,7 @@ export function DividendsTableHeader({ isLoading, total_count, selectOnOpen, sel
                         showSearch
                         options={availableTickersData?.map((item) => { return { value: item.ticker, label: item.name } })}
                         onOpenChange={selectOnOpen}
-                        onSelect={selectOnSelect}
+                        onChange={selectOnSelect}
                         onClear={selectOnClear}
                     />
                 </Col>
