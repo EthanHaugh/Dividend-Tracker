@@ -14,7 +14,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -27,7 +29,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -40,7 +44,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -53,7 +59,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -66,7 +74,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -79,7 +89,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -92,7 +104,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -105,7 +119,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -118,7 +134,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 1,
+                "withholding_tax_currency": "USD"
             } as Dividend,
             {
                 "company_id": 20,
@@ -131,7 +149,9 @@ export const mockData = {
                 "report_id": 7823024,
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
-                "year": 2026
+                "year": 2026,
+                "withholding_tax": 0,
+                "withholding_tax_currency": "USD"
             } as Dividend,
         ],
         page: 1,

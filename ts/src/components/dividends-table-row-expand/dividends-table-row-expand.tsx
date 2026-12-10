@@ -38,6 +38,20 @@ export function DividendsTableRowExpand({
       render: (payment: string) => <span>£ {Number(payment).toFixed(2)}</span>,
       key: "total_payment",
     },
+    {
+      title: "Withholding Tax",
+      dataIndex: "withholding_tax",
+      render: (withholding_tax: string) =>
+        Number(withholding_tax) === 0 ? "-" : <span>£ {Number(withholding_tax).toFixed(2)}</span>,
+      key: "withholding_tax",
+    },
+    {
+      title: "Withholding Tax Currency",
+      dataIndex: "withholding_tax_currency",
+      render: (_, record: Dividend) =>
+        Number(record.withholding_tax) === 0 ? "-" : record.withholding_tax_currency,
+      key: "withholding_tax_currency",
+    },
   ];
 
   return (

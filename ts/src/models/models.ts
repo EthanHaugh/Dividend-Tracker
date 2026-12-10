@@ -63,6 +63,8 @@ export interface Dividend {
   payment_date: string;
   total_payment: string;
   currency: string;
+  withholding_tax: number;
+  withholding_tax_currency: string;
 }
 
 export interface ListAvaiableTickersResponse {

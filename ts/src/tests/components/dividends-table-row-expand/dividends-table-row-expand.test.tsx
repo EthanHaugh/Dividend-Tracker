@@ -60,6 +60,16 @@ describe('Test Dividends Table Row Expansion', () => {
         expect(screen.getAllByText('MSFT_US_EQ')).toBeDefined()
     })
 
+    test('Withholding Tax Rendering', () => {
+        mockedUseListCompanyDividends.mockReturnValue(mockData)
+
+        render(<DividendsTableRowExpand ticker="MSFT_US_EQ" />)
+
+        // Withholding tax of 0, should show a dash line for both
+        // tax and tax currency
+        expect(screen.getAllByText("-")).toHaveLength(10)
+    })
+
     test('Table Pagination', async () => {
         mockedUseListCompanyDividends.mockReturnValue(mockData)
 
@@ -73,5 +83,12 @@ describe('Test Dividends Table Row Expansion', () => {
             5,
             'MSFT_US_EQ'
         )
+
+        // Empty withholding tax for 4 records
+        expect(screen.getAllByText("-")).toHaveLength(8)
+
+        // One record with withholding tax
+        expect(screen.getByText("1")).toBeDefined()
+        expect(screen.getByText("USD")).toBeDefined()
     })
 })
