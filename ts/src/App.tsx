@@ -11,7 +11,7 @@ import {
   Result,
   Tag,
 } from "antd";
-import { Content, Footer, Header } from "antd/es/layout/layout";
+import { Content, Header } from "antd/es/layout/layout";
 import styles from "./App.module.css";
 import "./styles/styles.css";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -26,7 +26,8 @@ import { DEMO_MODE } from "./hooks/consts";
 import RefreshControls from "./components/refresh-controls/refresh-controls";
 
 function App() {
-  const { statusCode: healthStatusCode, isLoading: healthStatusLoading } = useHealthCheck()
+  const { statusCode: healthStatusCode, isLoading: healthStatusLoading } =
+    useHealthCheck();
 
   return (
     <ConfigProvider
@@ -61,9 +62,7 @@ function App() {
                 </Typography.Title>
                 {DEMO_MODE && <Tag color="blue">Synthetic demo</Tag>}
               </div>
-              <span>
-                {!DEMO_MODE && <RefreshControls />}
-              </span>
+              <span>{!DEMO_MODE && <RefreshControls />}</span>
             </Row>
             <Divider className={styles.divider} />
           </Header>
