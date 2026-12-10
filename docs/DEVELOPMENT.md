@@ -56,25 +56,30 @@ Alternatively, you can install directly:
 pip install -r requirements.txt
 ```
 
-### 4. Initialize the Database
+### 4. Set Up the Database
 
-From the `./python/src` directory, run the following migration commands:
+The project uses Flask-Migrate/Alembic. Migration commands run from the repository root.
+When creating a schema for the first time, generate and apply an initial migration:
 
 ```bash
-cd ./python/src
-
-# Initialize migrations directory
-flask db init
-
-# Create initial migration
-flask db migrate -m "Initial migration"
-
-# Apply migration to database
-flask db upgrade
+make db-migrate MESSAGE="Initial schema"
+make db-upgrade
 
 # Seed database with initial data
-flask seed-db
+cd python/src && FLASK_ENV=DEVELOPMENT ../.venv/bin/flask --app run.py seed-db
 ```
+
+For later model changes, generate a migration, review the generated file in
+`python/src/migrations/versions/`, then apply it:
+
+```bash
+make db-migrate MESSAGE="describe the schema change"
+make db-upgrade
+```
+
+Do not run `flask db init` again; the migration environment is already set up.
+Keep generated revisions under version control so other environments can apply
+the same schema changes.
 
 ### 5. Start the Web Server
 
@@ -198,12 +203,15 @@ brew services start redis
 
 ### Database Errors
 
-If you encounter database errors, reset the development database:
+If an existing database reports that its current revision cannot be found, do
+not delete or reset it to work around the error. Restore the missing migration
+history, or verify its schema before stamping it to a baseline revision.
+
+To recreate a disposable development database:
 ```bash
 rm python/src/instance/dividends.db
-cd python/src
-flask db upgrade
-flask seed-db
+make db-upgrade
+cd python/src && FLASK_ENV=DEVELOPMENT ../.venv/bin/flask --app run.py seed-db
 ```
 
 ### Module Import Errors

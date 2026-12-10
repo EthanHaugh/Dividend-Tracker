@@ -15,6 +15,8 @@ class TestDatabaseModels:
             number_of_shares=10.0,
             currency="USD",
             created_at="2024-01-01T00=00=00",
+            withholding_tax=0,
+            withholding_tax_currency="USD",
         )
 
         assert dividend.asdict() == {
@@ -29,4 +31,6 @@ class TestDatabaseModels:
             "number_of_shares": 10.0,
             "currency": "USD",
             "created_at": "2024-01-01T00=00=00",
+            "withholding_tax": 0,
+            "withholding_tax_currency": "USD",
         }

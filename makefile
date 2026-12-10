@@ -5,7 +5,7 @@ VENV_BIN := python/.venv/bin
 PY_VENV_BIN := ../.venv/bin
 TS_DIR := ts
 
-.PHONY: help freeze py-deps run-web run-celery-worker run-celery-beat run-fe run-all ts-deps
+.PHONY: help freeze py-deps run-web run-celery-worker run-celery-beat run-fe run-all ts-deps db-migrate db-upgrade
 
 help: ## Show this help message
 	@awk 'BEGIN {FS = ":.*##"; printf "\nAvailable commands:\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  %-20s %s\n", $$1, $$2} END {print ""}' $(MAKEFILE_LIST)
@@ -22,6 +22,17 @@ py-deps: ## Install all depedencies in requirements.txt
 
 ts-deps: ## Install frontend npm dependencies
 	cd $(TS_DIR) && npm install
+
+# --------------
+#   Migrations
+# --------------
+
+db-migrate: ## Generate a database migration (MESSAGE="...")
+	@test -n "$(MESSAGE)" || { echo 'Usage: make db-migrate MESSAGE="describe the schema change"' >&2; exit 2; }
+	cd $(PY_DIR) && FLASK_ENV=DEVELOPMENT $(PY_VENV_BIN)/flask --app run.py db migrate -m "$(MESSAGE)"
+
+db-upgrade: ## Apply pending database migrations
+	cd $(PY_DIR) && FLASK_ENV=DEVELOPMENT $(PY_VENV_BIN)/flask --app run.py db upgrade
 
 # --------------
 #  Async Tasks

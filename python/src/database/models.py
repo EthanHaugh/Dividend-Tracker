@@ -103,8 +103,12 @@ class Dividend(Base, BaseModel):
     year: Mapped[int] = mapped_column(nullable=False)
     total_payment: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     number_of_shares: Mapped[float] = mapped_column(nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="GBP", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    withholding_tax: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=True)
+    withholding_tax_currency: Mapped[Decimal] = mapped_column(
+        String(3), default="GBP", nullable=True
+    )
 
     # Relationships
     company: Mapped["Company"] = relationship("Company", back_populates="dividends")
@@ -126,6 +130,8 @@ class Dividend(Base, BaseModel):
             "number_of_shares": self.number_of_shares,
             "currency": self.currency,
             "created_at": self.created_at,
+            "withholding_tax": self.withholding_tax,
+            "withholding_tax_currency": self.withholding_tax_currency,
         }
 
 

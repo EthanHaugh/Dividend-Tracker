@@ -52,6 +52,8 @@ def process_dividend_csv(file_path: str, report_id: int, year: int) -> None:
                 total_payment=total_amount,
                 number_of_shares=row["No. of shares"],
                 currency=row["Currency (Price / share)"],
+                withholding_tax=row["Withholding tax"] or None,
+                withholding_tax_currency=row["Currency (Withholding tax)"] or None,
             )
 
             db.session.add(dividend)
