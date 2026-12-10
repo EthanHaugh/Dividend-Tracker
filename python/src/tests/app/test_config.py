@@ -1,10 +1,15 @@
-from app.config import Config, config
+from app.config import (
+    Config,
+    DevelopmentConfig,
+    TestingConfig,
+    config,
+)
 from sqlalchemy import NullPool
 
 
 def test_config_dictionary() -> None:
-    assert config["DEVELOPMENT"]
-    assert config["TESTING"]
+    assert config["DEVELOPMENT"]()
+    assert config["TESTING"]()
 
 
 def test_base_config() -> None:
@@ -17,6 +22,7 @@ def test_base_config() -> None:
 
 def test_development_config() -> None:
     dev_config = config["DEVELOPMENT"]()
+    assert isinstance(dev_config, DevelopmentConfig)
 
     assert dev_config.DEBUG == True
     assert dev_config.BASE_DIR.endswith("/python/src")
@@ -29,6 +35,7 @@ def test_development_config() -> None:
 
 def test_testing_config() -> None:
     test_config = config["TESTING"]()
+    assert isinstance(test_config, TestingConfig)
 
     assert test_config.TESTING == True
     assert test_config.SQLALCHEMY_DATABASE_URI == "sqlite:///:memory:"
