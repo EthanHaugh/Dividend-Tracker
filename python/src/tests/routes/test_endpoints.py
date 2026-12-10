@@ -3,8 +3,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from app import create_app
-from database.models import Company
+from database.db import Base
+from database.models import Company, MonthlyDividends
 from routes.endpoints import SortDirection, _sort_query, _vaidate_sort_by
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 MODULE = "routes.endpoints"
 
@@ -31,6 +34,15 @@ def mock_db(app):
     with app.app_context(), patch(f"{MODULE}.db") as mock:
         mock.session = MagicMock()
         yield mock.session
+
+
+@pytest.fixture
+def monthly_dividend_session():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        yield session
+    engine.dispose()
 
 
 def make_company(**kwargs):
@@ -182,6 +194,77 @@ class TestGetYearlyDividends:
         assert "error" in response.get_json()
 
 
+class TestGetTrailingTwelveMonths:
+    @staticmethod
+    def _request(client, session):
+        with patch(f"{MODULE}.db") as mock:
+            mock.session = session
+            return client.get("/trailing-twelve-months")
+
+    def test_returns_totals_for_latest_and_previous_twelve_months(
+        self, client, monthly_dividend_session
+    ):
+        rows = [
+            MonthlyDividends(
+                year=year,
+                month=month,
+                total_dividends=Decimal(month * 10 ** (year - 2024)),
+            )
+            for year, last_month in ((2024, 12), (2025, 12), (2026, 2))
+            for month in range(1, last_month + 1)
+        ]
+        monthly_dividend_session.add_all(reversed(rows))
+        monthly_dividend_session.commit()
+
+        response = self._request(client, monthly_dividend_session)
+
+        assert response.status_code == 200
+        body = response.get_json()
+        assert Decimal(str(body["total_dividends"])) == Decimal(1050)
+        assert Decimal(str(body["average_monthly_income"])) == Decimal("87.5")
+        assert Decimal(str(body["year_over_year_increase"]["amount"])) == Decimal(945)
+        assert Decimal(str(body["year_over_year_increase"]["percentage"])) == Decimal(
+            900
+        )
+
+    def test_returns_zero_totals_when_no_monthly_data(
+        self, client, monthly_dividend_session
+    ):
+        response = self._request(client, monthly_dividend_session)
+
+        assert response.status_code == 200
+        assert response.get_json() == {
+            "total_dividends": 0.0,
+            "average_monthly_income": 0.0,
+            "year_over_year_increase": {
+                "amount": 0.0,
+                "percentage": None,
+            },
+        }
+
+    def test_returns_no_percentage_when_previous_period_is_empty(
+        self, client, monthly_dividend_session
+    ):
+        monthly_dividend_session.add_all(
+            MonthlyDividends(
+                year=2026,
+                month=month,
+                total_dividends=Decimal("10.00"),
+            )
+            for month in range(1, 13)
+        )
+        monthly_dividend_session.commit()
+
+        response = self._request(client, monthly_dividend_session)
+
+        assert response.status_code == 200
+        body = response.get_json()
+        assert Decimal(str(body["total_dividends"])) == Decimal(120)
+        assert Decimal(str(body["average_monthly_income"])) == Decimal(10)
+        assert Decimal(str(body["year_over_year_increase"]["amount"])) == Decimal(120)
+        assert body["year_over_year_increase"]["percentage"] is None
+
+
 class TestGetTotalDividends:
     def test_returns_total(self, client, mock_db):
         mock_db.query.return_value.scalar.return_value = 1500.00
@@ -326,9 +409,7 @@ class TestListCompanyTotals:
         rows = [self._make_row(ticker="AAPL")]
         chain = self._setup_query_chain(mock_db, rows)
 
-        response = client.get(
-            "/list-company-totals?filters=AAPL&filters=ADM"
-        )
+        response = client.get("/list-company-totals?filters=AAPL&filters=ADM")
 
         assert response.status_code == 200
         filter_expression = chain.order_by.return_value.filter.call_args.args[0]

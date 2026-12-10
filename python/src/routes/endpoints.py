@@ -93,6 +93,57 @@ def get_yearly_dividends():
     return jsonify([yd.asdict() for yd in query.all()]), 200
 
 
+@dividends_bp.route("/trailing-twelve-months", methods=["GET"])
+def get_trailing_twelve_months():
+    ttm = (
+        db.session.query(MonthlyDividends)
+        .order_by(MonthlyDividends.year.desc(), MonthlyDividends.month.desc())
+        .limit(12)
+    )
+
+    ttfm = (
+        db.session.query(MonthlyDividends)
+        .order_by(MonthlyDividends.year.desc(), MonthlyDividends.month.desc())
+        .offset(12)
+        .limit(12)
+    )
+
+    if not ttm.all():
+        return (
+            jsonify(
+                {
+                    "total_dividends": 0.0,
+                    "average_monthly_income": 0.0,
+                    "year_over_year_increase": {
+                        "amount": 0.0,
+                        "percentage": None,
+                    },
+                }
+            ),
+            200,
+        )
+
+    ttm_total = sum(row.total_dividends for row in ttm)
+    ttfm_total = sum(row.total_dividends for row in ttfm)
+
+    yoy_increase = ttm_total - ttfm_total
+    percentage = yoy_increase / ttfm_total * 100 if ttfm_total else None
+
+    return (
+        jsonify(
+            {
+                "total_dividends": ttm_total,
+                "average_monthly_income": ttm_total / 12,
+                "year_over_year_increase": {
+                    "amount": yoy_increase,
+                    "percentage": percentage,
+                },
+            }
+        ),
+        200,
+    )
+
+
 @dividends_bp.route("/total-dividends", methods=["GET"])
 def get_total_dividends():
     total = db.session.query(func.sum(YearlyDividends.total_dividends)).scalar() or 0
