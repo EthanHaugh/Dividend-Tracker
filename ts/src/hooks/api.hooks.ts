@@ -8,6 +8,7 @@ import {
   MonthlyDividendsComparisonResponse,
   PieChartResponse,
   YearlyDividendsResponse,
+  TrailingTwelveMonthsResponse,
 } from "../models/models";
 import { BASE_URL } from "./consts";
 
@@ -104,14 +105,14 @@ export function useGetTotalDividends() {
   return useFetch<{ total_dividends: number }>(`${BASE_URL}/total-dividends`, []);
 }
 
-export function useGetPreviousYearDividends() {
+export function useGetTrailingTwelveMonths() {
   const year = new Date().getFullYear() - 1;
-  const { data: fullData, ...rest } = useFetch<YearlyDividendsResponse[]>(
-    `${BASE_URL}/yearly-dividends?year=${year}`
+  const { data: fullData, ...rest } = useFetch<TrailingTwelveMonthsResponse>(
+    `${BASE_URL}/trailing-twelve-months?year=${year}`
   );
 
   return {
-    data: fullData ? fullData[0] : null,
+    data: fullData ? fullData : null,
     ...rest,
   };
 }

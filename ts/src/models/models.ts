@@ -36,6 +36,18 @@ export interface YearlyDividendsResponse {
   yoy_increase: number;
 }
 
+export interface TrailingTwelveMonthsResponse {
+  average_monthly_income:  string;
+  total_dividends:         string;
+  year_over_year_increase: YearOverYearIncrease;
+}
+
+export interface YearOverYearIncrease {
+  amount:     string;
+  percentage: string;
+}
+
+
 export interface ListCompanyDividendsResponse {
   data: Dividend[];
   page: number;

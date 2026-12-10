@@ -2,7 +2,7 @@ import { Col, Row, Tooltip } from "antd";
 import InfoCard from "../info-card/info-card";
 import {
   useGetAccountCash,
-  useGetPreviousYearDividends,
+  useGetTrailingTwelveMonths,
   useGetTotalDividends,
 } from "../../hooks/api.hooks";
 import {
@@ -18,12 +18,17 @@ import {
 export function HeaderCards() {
   const { data: totalDividends, isLoading: totalDividendsLoading } =
     useGetTotalDividends();
-  const { data: previousYearData, isLoading: isLoadingPreviousYear } =
-    useGetPreviousYearDividends();
+  const { data: ttmData, isLoading: isLoadingPreviousYear } =
+    useGetTrailingTwelveMonths();
   const { data: accountCash, isLoading: accountCashLoading } =
     useGetAccountCash();
-  const yoyIncrease = previousYearData?.yoy_increase;
-  const yoyIncreaseType = yoyIncrease! > 0 ? "success" : "danger";
+
+  const yoyIncrease = Number(ttmData?.year_over_year_increase?.amount);
+  const yoyIncreasePert = ttmData?.year_over_year_increase.percentage
+  const hasYoyIncrease =
+    yoyIncrease != null && Number.isFinite(yoyIncrease);
+  const yoyIncreaseType =
+    hasYoyIncrease && yoyIncrease > 0 ? "success" : "danger";
 
   return (
     <Row justify={"space-between"}>
@@ -40,21 +45,21 @@ export function HeaderCards() {
       </Col>
       <Col span={5}>
         <InfoCard
-          title="Prev. Year Avg. Monthly"
-          value={`£ ${(previousYearData
-            ? previousYearData.total_dividends / 12
-            : 0
-          ).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}`}
-          footerTitle="YoY Increase"
-          footerValue={`${yoyIncrease?.toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          }) ?? "0.00"}%`}
+          title="Trailing Twelve Months Avg."
+          value={ttmData?.total_dividends != null ? `£ ${ttmData?.average_monthly_income}` : "—"} footerTitle="YoY Increase"
+          footerValue={
+            yoyIncreasePert
+              ? `${yoyIncreasePert}%`
+              : "—"
+          }
           footerValueType={yoyIncreaseType}
-          footerIcon={yoyIncrease != null && yoyIncrease > 0 ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
+          footerIcon={
+            hasYoyIncrease && yoyIncrease > 0 ? (
+              <ArrowUpOutlined />
+            ) : (
+              <ArrowDownOutlined />
+            )
+          }
           loading={isLoadingPreviousYear}
           suffix={<CalendarOutlined />}
         />
@@ -86,9 +91,9 @@ export function HeaderCards() {
       <Col span={5}>
         <InfoCard
           title="Yield"
-          value={`~${accountCash && previousYearData
+          value={`~${accountCash && ttmData
             ? (
-              (previousYearData.total_dividends / accountCash.estimated_deposits) *
+              (Number(ttmData.total_dividends) / accountCash.estimated_deposits) *
               100
             ).toFixed(2)
             : 0
