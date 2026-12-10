@@ -41,16 +41,21 @@ export function DividendsTableRowExpand({
     {
       title: "Withholding Tax",
       dataIndex: "withholding_tax",
-      render: (withholding_tax: string) =>
-        Number(withholding_tax) === 0 ? "-" : <span>£ {Number(withholding_tax).toFixed(2)}</span>,
+      render: (_, record) => {
+        if (!record?.withholding_tax || Number(record?.withholding_tax) === 0) {
+          return "—";
+        }
+
+        if (!record?.withholding_tax_currency) {
+          return `UNKNOWN ${record.withholding_tax}`
+        }
+        return new Intl.NumberFormat(undefined, {
+          style: "currency",
+          currency: record.withholding_tax_currency,
+          currencyDisplay: "code",
+        }).format(Number(record?.withholding_tax));
+      },
       key: "withholding_tax",
-    },
-    {
-      title: "Withholding Tax Currency",
-      dataIndex: "withholding_tax_currency",
-      render: (_, record: Dividend) =>
-        Number(record.withholding_tax) === 0 ? "-" : record.withholding_tax_currency,
-      key: "withholding_tax_currency",
     },
   ];
 

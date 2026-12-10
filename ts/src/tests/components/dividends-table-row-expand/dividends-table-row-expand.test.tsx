@@ -49,6 +49,8 @@ describe('Test Dividends Table Row Expansion', () => {
         expect(screen.getByText('Payment Date')).toBeDefined()
         expect(screen.getByText('No. of Shares')).toBeDefined()
         expect(screen.getByText('Total Payment')).toBeDefined()
+        expect(screen.getByText('Withholding Tax')).toBeDefined()
+        expect(screen.queryByText('Withholding Tax Currency')).toBeNull()
     })
 
     test('Table Data', () => {
@@ -65,9 +67,24 @@ describe('Test Dividends Table Row Expansion', () => {
 
         render(<DividendsTableRowExpand ticker="MSFT_US_EQ" />)
 
-        // Withholding tax of 0, should show a dash line for both
-        // tax and tax currency
-        expect(screen.getAllByText("-")).toHaveLength(10)
+        expect(screen.getAllByText("—")).toHaveLength(5)
+    })
+
+    test('Missing withholding tax currency is marked as UNKNOWN', () => {
+        mockedUseListCompanyDividends.mockReturnValue({
+            ...mockData,
+            data: {
+                ...mockData.data,
+                data: [{
+                    ...mockData.data.data[8],
+                    withholding_tax_currency: null,
+                }],
+            },
+        })
+
+        render(<DividendsTableRowExpand ticker="MSFT_US_EQ" />)
+
+        expect(screen.getByText("UNKNOWN 1.0000")).toBeDefined()
     })
 
     test('Table Pagination', async () => {
@@ -84,11 +101,8 @@ describe('Test Dividends Table Row Expansion', () => {
             'MSFT_US_EQ'
         )
 
-        // Empty withholding tax for 4 records
-        expect(screen.getAllByText("-")).toHaveLength(8)
+        expect(screen.getAllByText("—")).toHaveLength(4)
 
-        // One record with withholding tax
-        expect(screen.getByText("1")).toBeDefined()
-        expect(screen.getByText("USD")).toBeDefined()
+        expect(screen.getByText(/USD\s+1\.00/)).toBeDefined()
     })
 })

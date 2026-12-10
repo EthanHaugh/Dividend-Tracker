@@ -15,8 +15,8 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
-                "withholding_tax_currency": "USD"
+                "withholding_tax": null,
+                "withholding_tax_currency": null
             } as Dividend,
             {
                 "company_id": 20,
@@ -30,7 +30,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
+                "withholding_tax": "0.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
             {
@@ -45,7 +45,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
+                "withholding_tax": "0.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
             {
@@ -60,7 +60,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
+                "withholding_tax": "0.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
             {
@@ -75,7 +75,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
+                "withholding_tax": "0.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
             {
@@ -90,7 +90,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
+                "withholding_tax": "0.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
             {
@@ -105,7 +105,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
+                "withholding_tax": "0.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
             {
@@ -120,7 +120,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
+                "withholding_tax": "0.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
             {
@@ -135,7 +135,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 1,
+                "withholding_tax": "1.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
             {
@@ -150,7 +150,7 @@ export const mockData = {
                 "ticker": "MSFT_US_EQ",
                 "total_payment": "0.4300",
                 "year": 2026,
-                "withholding_tax": 0,
+                "withholding_tax": "0.0000",
                 "withholding_tax_currency": "USD"
             } as Dividend,
         ],
