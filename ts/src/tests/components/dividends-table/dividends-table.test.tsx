@@ -176,7 +176,7 @@ describe('Test Dividends Table', () => {
         await userEvent.click(appleOption)
 
         // Close dropdown to apply filter
-        await userEvent.click(filterSelect)
+        await userEvent.click(screen.getByTestId("dividends-table-header"))
 
         // Verify filter was applied
         await waitFor(() => {
@@ -202,7 +202,7 @@ describe('Test Dividends Table', () => {
         await userEvent.click(admOption)
 
         // Close dropdown
-        await userEvent.click(filterSelect)
+        await userEvent.click(screen.getByTestId("dividends-table-header"))
 
         // Verify both filters were applied
         await waitFor(() => {
@@ -275,7 +275,7 @@ describe('Test Dividends Table', () => {
 
         const tickerOption = await screen.findByTitle('Apple')
         await userEvent.click(tickerOption)
-        await userEvent.click(filterSelect)
+        await userEvent.click(screen.getByTestId("dividends-table-header"))
 
         await waitFor(() => {
             expect(mockedUseListCompanyTotals).toHaveBeenCalledWith(1, 10, '', ['AAPL_US_EQ'], undefined, undefined)
