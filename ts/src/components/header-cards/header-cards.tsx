@@ -24,9 +24,8 @@ export function HeaderCards() {
     useGetAccountCash();
 
   const yoyIncrease = Number(ttmData?.year_over_year_increase?.amount);
-  const yoyIncreasePert = ttmData?.year_over_year_increase.percentage
-  const hasYoyIncrease =
-    yoyIncrease != null && Number.isFinite(yoyIncrease);
+  const yoyIncreasePert = ttmData?.year_over_year_increase.percentage;
+  const hasYoyIncrease = yoyIncrease != null && Number.isFinite(yoyIncrease);
   const yoyIncreaseType =
     hasYoyIncrease && yoyIncrease > 0 ? "success" : "danger";
 
@@ -35,10 +34,13 @@ export function HeaderCards() {
       <Col span={5}>
         <InfoCard
           title="All Time Dividends"
-          value={`£ ${totalDividends?.total_dividends.toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}`}
+          value={`£ ${totalDividends?.total_dividends.toLocaleString(
+            undefined,
+            {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            },
+          )}`}
           loading={totalDividendsLoading}
           suffix={<BankOutlined />}
         />
@@ -46,12 +48,13 @@ export function HeaderCards() {
       <Col span={5}>
         <InfoCard
           title="Trailing Twelve Months Avg."
-          value={ttmData?.total_dividends != null ? `£ ${ttmData?.average_monthly_income}` : "—"} footerTitle="YoY Increase"
-          footerValue={
-            yoyIncreasePert
-              ? `${yoyIncreasePert}%`
+          value={
+            ttmData?.total_dividends != null
+              ? `£ ${ttmData?.average_monthly_income}`
               : "—"
           }
+          footerTitle="YoY Increase"
+          footerValue={yoyIncreasePert ? `${yoyIncreasePert}%` : "—"}
           footerValueType={yoyIncreaseType}
           footerIcon={
             hasYoyIncrease && yoyIncrease > 0 ? (
@@ -78,7 +81,7 @@ export function HeaderCards() {
             {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
-            }
+            },
           )}`}
           footerIcon={
             <Tooltip title="We don't have access to your deposit value, so we calculate this from total cost of shares minus your total dividends along with profit and loss">
@@ -91,13 +94,15 @@ export function HeaderCards() {
       <Col span={5}>
         <InfoCard
           title="Yield"
-          value={`~${accountCash && ttmData
-            ? (
-              (Number(ttmData.total_dividends) / accountCash.estimated_deposits) *
-              100
-            ).toFixed(2)
-            : 0
-            }
+          value={`~${
+            accountCash && ttmData
+              ? (
+                  (Number(ttmData.total_dividends) /
+                    accountCash.estimated_deposits) *
+                  100
+                ).toFixed(2)
+              : 0
+          }
                     %`}
           loading={accountCashLoading || totalDividendsLoading}
           suffix={<PercentageOutlined />}
