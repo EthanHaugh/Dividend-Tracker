@@ -117,6 +117,14 @@ make run-fe
 
 The React application will start at `http://localhost:3000`
 
+To lint the frontend, run from `ts/`:
+
+```bash
+npm run lint
+```
+
+Use `npm run lint -- --fix` to apply available automatic fixes.
+
 ## Redis and Celery Setup
 
 Celery handles asynchronous tasks like syncing dividend data. It requires Redis as the message broker.

@@ -31,7 +31,8 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "lint": "eslint ."
   },
   "eslintConfig": {
     "extends": [
@@ -52,10 +53,14 @@
     ]
   },
   "devDependencies": {
+    "@eslint/js": "^8.57.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@types/node": "^25.9.1",
     "@vitest/coverage-v8": "^4.1.8",
+    "eslint10": "npm:eslint@^10.16.0",
+    "jiti": "^2.7.0",
     "jsdom": "^29.1.1",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^4.1.8"
   }
 }

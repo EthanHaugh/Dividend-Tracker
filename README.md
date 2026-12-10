@@ -111,7 +111,10 @@ make test-py-cov       # Run Python tests with coverage
 ```bash
 make ts-deps          # Install npm dependencies
 make run-fe           # Start React development server
+cd ts && npm run lint # Lint TypeScript frontend
 ```
+
+Run `npm run lint -- --fix` from `ts/` to apply available automatic fixes.
 
 ### General Commands
 
