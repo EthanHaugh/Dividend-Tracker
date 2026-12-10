@@ -123,17 +123,17 @@ def get_trailing_twelve_months():
             200,
         )
 
-    ttm_total = sum(row.total_dividends for row in ttm)
+    ttm_total = round(sum(row.total_dividends for row in ttm), 2)
     ttfm_total = sum(row.total_dividends for row in ttfm)
 
     yoy_increase = ttm_total - ttfm_total
-    percentage = yoy_increase / ttfm_total * 100 if ttfm_total else None
+    percentage = round(yoy_increase / ttfm_total * 100, 2) if ttfm_total else None
 
     return (
         jsonify(
             {
                 "total_dividends": ttm_total,
-                "average_monthly_income": ttm_total / 12,
+                "average_monthly_income": round(ttm_total / 12, 2),
                 "year_over_year_increase": {
                     "amount": yoy_increase,
                     "percentage": percentage,
