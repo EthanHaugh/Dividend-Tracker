@@ -30,30 +30,36 @@ Navigate to the Python directory and create a virtual environment:
 
 ```bash
 cd ./python
-python -m venv ./venv
+python -m venv ./.venv
 ```
 
 ### 2. Activate Virtual Environment
 
 **macOS/Linux:**
 ```bash
-source ./venv/bin/activate
+source ./.venv/bin/activate
 ```
 
 **Windows:**
 ```bash
-./venv/Scripts/activate
+./.venv/Scripts/activate
 ```
 
 ### 3. Install Python Dependencies
 
 ```bash
-make py-deps
+cd ..
+make py-dev-deps
+make install-hooks
 ```
+
+Commits containing Python files run MyPy across `python/src` and Ruff on the
+staged Python files.
 
 Alternatively, you can install directly:
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
+pre-commit install
 ```
 
 ### 4. Set Up the Database
@@ -188,6 +194,8 @@ make help
 
 Common commands:
 - `make py-deps` - Install Python dependencies
+- `make py-dev-deps` - Install Python development and hook dependencies
+- `make install-hooks` - Install the pre-commit Git hook
 - `make ts-deps` - Install frontend npm dependencies
 - `make run-web` - Start Flask dev server
 - `make run-fe` - Start React dev server
@@ -226,5 +234,5 @@ cd python/src && FLASK_ENV=DEVELOPMENT ../.venv/bin/flask --app run.py seed-db
 
 Ensure you've activated the Python virtual environment:
 ```bash
-source ./python/venv/bin/activate
+source ./python/.venv/bin/activate
 ```

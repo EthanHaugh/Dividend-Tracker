@@ -5,7 +5,7 @@ VENV_BIN := python/.venv/bin
 PY_VENV_BIN := ../.venv/bin
 TS_DIR := ts
 
-.PHONY: help freeze py-deps run-web run-celery-worker run-celery-beat run-fe run-all ts-deps db-migrate db-upgrade
+.PHONY: help freeze py-deps py-dev-deps install-hooks run-web run-celery-worker run-celery-beat run-fe run-all ts-deps db-migrate db-upgrade
 
 help: ## Show this help message
 	@awk 'BEGIN {FS = ":.*##"; printf "\nAvailable commands:\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  %-20s %s\n", $$1, $$2} END {print ""}' $(MAKEFILE_LIST)
@@ -19,6 +19,12 @@ freeze: ## Freeze dependencies into requirements.txt
 
 py-deps: ## Install all depedencies in requirements.txt
 	pip install -r requirements.txt
+
+py-dev-deps: ## Install Python development and hook dependencies
+	$(VENV_BIN)/python -m pip install -r requirements-dev.txt
+
+install-hooks: ## Install the pre-commit Git hook
+	$(VENV_BIN)/pre-commit install
 
 ts-deps: ## Install frontend npm dependencies
 	cd $(TS_DIR) && npm install

@@ -54,9 +54,11 @@ For a quick overview:
 1. **Backend Setup**
    ```bash
    cd python
-   python -m venv venv
-   source venv/bin/activate
-   make py-deps
+   python -m venv .venv
+   source .venv/bin/activate
+   cd ..
+   make py-dev-deps
+   make install-hooks
    make run-web
    ```
 

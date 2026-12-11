@@ -1,0 +1,14 @@
+repos:
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: python/.venv/bin/mypy --no-incremental python/src
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: ruff
+        name: ruff
+        entry: python/.venv/bin/ruff check
+        language: system
+        types: [python]
