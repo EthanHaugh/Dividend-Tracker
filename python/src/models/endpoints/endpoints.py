@@ -28,7 +28,7 @@ class ListCompanyTotalsParams(BaseModel):
 class ListCompanyDividendsParams(BaseModel):
     page: int = Field(default=1)
     page_size: int = Field(default=10)
-    ticker: str | None = Field(default=None)
+    ticker: str = Field()
     sort_by: str = Field(default="payment_date")
     sort_direction: SortDirection = Field(default=SortDirection.ASCENDING)
 

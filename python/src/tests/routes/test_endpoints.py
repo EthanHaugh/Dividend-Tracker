@@ -5,7 +5,12 @@ import pytest
 from app import create_app
 from database.db import Base
 from database.models import Company, MonthlyDividends
-from routes.endpoints import SortDirection, _sort_query, _vaidate_sort_by
+from routes.endpoints import (
+    MAX_COMPARISON_YEARS,
+    SortDirection,
+    _sort_query,
+    _vaidate_sort_by,
+)
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -191,6 +196,14 @@ class TestGetYearlyDividends:
         response = client.get("/yearly-dividends?year=1900")
 
         assert response.status_code == 404
+        assert "error" in response.get_json()
+
+    def test_malformed_query_params(self, client, mock_db):
+        mock_db.query.return_value.order_by.return_value.filter.return_value.one_or_none.return_value = None
+
+        response = client.get("/yearly-dividends?year=abc")
+
+        assert response.status_code == 400
         assert "error" in response.get_json()
 
 
@@ -433,6 +446,52 @@ class TestListCompanyTotals:
         assert body["page"] == 2
         assert body["page_size"] == 5
 
+    def test_malformed_query_pararms(self, client, mock_db):
+        rows = [self._make_row()]
+        self._setup_query_chain(mock_db, rows)
+
+        response = client.get("/list-company-totals?page=2&page_size=a")
+
+        assert response.status_code == 400
+        assert response.get_json()["details"][0]["loc"] == ["page_size"]
+        assert (
+            response.get_json()["details"][0]["msg"]
+            == "Input should be a valid integer, unable to parse string as an integer"
+        )
+
+    def test_default_sorting_direction(self, client, mock_db):
+        rows = [
+            self._make_row(total=200.0),
+            self._make_row(ticker="MSFT", name="Microsoft", total=100.0),
+        ]
+        chain = self._setup_query_chain(mock_db, rows)
+
+        response = client.get(
+            "/list-company-totals?page=1&page_size=5&sort_by=last_payment_date"
+        )
+
+        assert response.status_code == 200
+        body = response.get_json()
+        assert body["page"] == 1
+        assert body["page_size"] == 5
+
+        chain.order_by.assert_called_once()
+        sort_expression = chain.order_by.call_args.args[0]
+        assert str(sort_expression).endswith(" DESC")
+
+    def test_last_payment_date_supports_ascending_sort(self, client, mock_db):
+        rows = [self._make_row()]
+        chain = self._setup_query_chain(mock_db, rows)
+
+        response = client.get(
+            "/list-company-totals?sort_by=last_payment_date&sort_direction=ascend"
+        )
+
+        assert response.status_code == 200
+        chain.order_by.assert_called_once()
+        sort_expression = chain.order_by.call_args.args[0]
+        assert str(sort_expression).endswith(" ASC")
+
 
 class TestListCompanyDividends:
     def _setup_query_chain(self, mock_db, rows):
@@ -474,8 +533,43 @@ class TestListCompanyDividends:
         assert body["page"] == 1
         assert body["page_size"] == 10
 
+    def test_malformed_query_params(self, client, mock_db):
+        self._setup_query_chain(mock_db, [])
+
+        response = client.get("/list-company-dividends?ticker=AAPL&page_size=abd")
+
+        assert response.status_code == 400
+        assert response.get_json()["details"][0]["loc"] == ["page_size"]
+        assert (
+            response.get_json()["details"][0]["msg"]
+            == "Input should be a valid integer, unable to parse string as an integer"
+        )
+
+    def test_missing_ticker_query_param(self, client, mock_db):
+        self._setup_query_chain(mock_db, [])
+
+        response = client.get("/list-company-dividends?ticker=&page_size=1")
+
+        assert response.status_code == 400
+        assert (
+            response.get_json()["error"]
+            == "Missing required query string parameter: ticker"
+        )
+
 
 class TestGetAvailableTickers:
+    def test_returns_500_when_query_is_unavailable(self, client, mock_db):
+        query = mock_db.query.return_value.distinct.return_value.order_by.return_value
+        query.__bool__.return_value = False
+
+        response = client.get("/list-available-tickers")
+
+        assert response.status_code == 500
+        assert response.get_json() == {
+            "error": "Unable to retrieve available tickers, please try again later"
+        }
+        query.all.assert_not_called()
+
     def test_returns_tickers(self, client, mock_db):
         row1 = MagicMock()
         row1._asdict.return_value = {"ticker": "AAPL", "name": "Apple Inc."}
@@ -502,6 +596,20 @@ class TestGetAvailableTickers:
 
         assert response.status_code == 200
         assert response.get_json()["data"] == []
+
+    def test_malformed_query_params(self, client, mock_db):
+        (
+            mock_db.query.return_value.distinct.return_value.order_by.return_value.all.return_value
+        ) = []
+
+        response = client.get("/list-available-tickers?sort_direction=left")
+
+        assert response.status_code == 400
+        assert response.get_json()["details"][0]["loc"] == ["sort_direction"]
+        assert (
+            response.get_json()["details"][0]["msg"]
+            == "Input should be 'ascend' or 'descend'"
+        )
 
 
 class TestGetMonthlyDividendsComparison:
@@ -591,3 +699,79 @@ class TestGetMonthlyDividendsComparison:
         assert response.status_code == 400
         body = response.get_json()
         assert body["invalid_years"] == [2023]
+
+    def test_returns_400_for_exceeding_max_comparison_window(self, client, mock_db):
+        available_query = MagicMock()
+        available_query.distinct.return_value.order_by.return_value.all.return_value = [
+            self._make_year_row(2024),
+        ]
+        mock_db.query.return_value = available_query
+
+        years = list(range(MAX_COMPARISON_YEARS + 1))
+        response = client.get(
+            "/monthly-dividends-comparison", query_string={"years": years}
+        )
+
+        assert response.status_code == 400
+        assert ("A maximum of 20 years can be requested") == response.get_json()[
+            "error"
+        ]
+
+
+class TestGetDividendProjection:
+    def test_returns_400_for_invalid_parameters(self, client):
+        with (
+            patch(f"{MODULE}.calculate_average_annual_contributions") as average,
+            patch(f"{MODULE}.project_portfolio_dividends") as project,
+        ):
+            response = client.get(
+                "/dividend-projection?annual_contributions=not-a-number"
+            )
+
+        assert response.status_code == 400
+        assert response.get_json()["error"] == "Bad Request"
+        assert response.get_json()["details"][0]["loc"] == ["annual_contributions"]
+        average.assert_not_called()
+        project.assert_not_called()
+
+    def test_uses_average_annual_contributions_when_omitted(self, client):
+        with (
+            patch(
+                f"{MODULE}.calculate_average_annual_contributions",
+                return_value=2400,
+            ) as average,
+            patch(f"{MODULE}.project_portfolio_dividends") as project,
+        ):
+            project.return_value.as_dict.return_value = {"years": 10}
+            response = client.get("/dividend-projection")
+
+        average.assert_called_once_with()
+        project.assert_called_once_with(
+            annual_contribution=2400.0,
+            years=10,
+            reinvest=True,
+        )
+        assert response.status_code == 200
+        assert response.get_json() == {"data": {"years": 10}}
+
+    def test_uses_supplied_annual_contributions(self, client):
+        with (
+            patch(
+                f"{MODULE}.calculate_average_annual_contributions"
+            ) as average,
+            patch(f"{MODULE}.project_portfolio_dividends") as project,
+        ):
+            project.return_value.as_dict.return_value = {"years": 5}
+            response = client.get(
+                "/dividend-projection"
+                "?annual_contributions=1200&years=5&reinvest=false"
+            )
+
+        average.assert_not_called()
+        project.assert_called_once_with(
+            annual_contribution=1200.0,
+            years=5,
+            reinvest=False,
+        )
+        assert response.status_code == 200
+        assert response.get_json() == {"data": {"years": 5}}

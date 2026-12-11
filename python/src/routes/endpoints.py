@@ -360,7 +360,7 @@ def list_company_dividends():
 
     allowed_sort_fields = ["payment_date", "ticker", "total_payment"]
 
-    if not params.ticker:
+    if not params.ticker or params.ticker == "":
         return (
             jsonify({"error": "Missing required query string parameter: ticker"}),
             400,
