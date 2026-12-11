@@ -66,6 +66,7 @@ import statistics
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 
 from database import db
 from database.models import (
@@ -418,7 +419,7 @@ def _estimate_payments_per_year(dates: list[date]) -> int | None:
     """Estimates payment frequency (1-12 per year) from the median gap."""
     if len(dates) < 2:
         return None
-    gaps = [(b - a).days for a, b in zip(dates, dates[1:]) if (b - a).days > 0]
+    gaps = [(b - a).days for a, b in pairwise(dates) if (b - a).days > 0]
     if not gaps:
         return None
     median_gap = statistics.median(gaps)
@@ -644,7 +645,7 @@ def calculate_dividend_growth_rate(
 
         used = False
         run_start = years[0]
-        for prev_year, curr_year in zip(years, years[1:]):
+        for prev_year, curr_year in pairwise(years):
             if curr_year != prev_year + 1:
                 # Gap in history (sold and re-bought, or stopped paying):
                 # the first year after a gap is likely partial again.
