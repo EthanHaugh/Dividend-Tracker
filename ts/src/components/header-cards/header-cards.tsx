@@ -93,7 +93,7 @@ export function HeaderCards() {
       </Col>
       <Col span={5}>
         <InfoCard
-          title="Yield"
+          title="Yield on Cost"
           value={`~${
             accountCash && ttmData
               ? (
