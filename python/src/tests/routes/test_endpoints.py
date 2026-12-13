@@ -38,6 +38,7 @@ def client(app):
 def mock_db(app):
     with app.app_context(), patch(f"{MODULE}.db") as mock:
         mock.session = MagicMock()
+        mock.session.query.return_value.one_or_none.return_value = None
         yield mock.session
 
 
@@ -98,7 +99,8 @@ def make_dividend(**kwargs):
         "year": 2024,
         "total_payment": Decimal("15.00"),
         "number_of_shares": 10.0,
-        "currency": "USD",
+        "total_payment_currency": "GBP",
+        "price_share_currency": "USD",
         "created_at": "2024-01-01T00:00:00",
     }
     defaults.update(kwargs)
@@ -249,6 +251,7 @@ class TestGetTrailingTwelveMonths:
         assert response.get_json() == {
             "total_dividends": 0.0,
             "average_monthly_income": 0.0,
+            "currency": None,
             "year_over_year_increase": {
                 "amount": 0.0,
                 "percentage": None,
@@ -287,6 +290,16 @@ class TestGetTotalDividends:
         assert response.status_code == 200
         assert response.get_json()["total_dividends"] == 1500.00
 
+    def test_includes_account_currency(self, client, mock_db):
+        metadata = MagicMock(account_currency="EUR")
+        mock_db.query.return_value.one_or_none.return_value = metadata
+        mock_db.query.return_value.scalar.return_value = 1500
+
+        response = client.get("/total-dividends")
+
+        assert response.status_code == 200
+        assert response.get_json()["currency"] == "EUR"
+
     def test_returns_zero_when_no_dividends(self, client, mock_db):
         mock_db.query.return_value.scalar.return_value = None
 
@@ -303,6 +316,7 @@ class TestGetAccountCash:
             "id": 1,
             "account_value": "12000.00",
             "estimated_deposits": "10000.00",
+            "account_currency": "USD",
         }
         mock_db.query.return_value.one_or_none.return_value = metadata
 
@@ -505,7 +519,8 @@ class TestListCompanyDividends:
         response = client.get("/list-company-dividends")
 
         assert response.status_code == 400
-        assert "ticker" in response.get_json()["error"]
+        assert response.get_json()["details"][0]["loc"] == ["ticker"]
+        assert response.get_json()["details"][0]["msg"] == "Field required"
 
     def test_returns_400_for_invalid_sort_by(self, client, mock_db):
         response = client.get("/list-company-dividends?ticker=AAPL&sort_by=injected")
@@ -630,6 +645,7 @@ class TestGetMonthlyDividendsComparison:
     def test_returns_empty_payload_when_no_monthly_data(self, client, mock_db):
         available_query = MagicMock()
         available_query.distinct.return_value.order_by.return_value.all.return_value = []
+        available_query.one_or_none.return_value = None
         mock_db.query.return_value = available_query
 
         response = client.get("/monthly-dividends-comparison")
@@ -639,6 +655,7 @@ class TestGetMonthlyDividendsComparison:
             "available_years": [],
             "selected_years": [],
             "data": [],
+            "currency": None,
         }
 
     def test_returns_zero_filled_month_data_for_selected_years(self, client, mock_db):
@@ -655,7 +672,9 @@ class TestGetMonthlyDividendsComparison:
             self._make_monthly_row(2024, 2, 5.0),
         ]
 
-        mock_db.query.side_effect = [available_query, monthly_query]
+        account_query = MagicMock()
+        account_query.one_or_none.return_value = None
+        mock_db.query.side_effect = [account_query, available_query, monthly_query]
 
         response = client.get("/monthly-dividends-comparison?years=2023&years=2024")
 
@@ -719,7 +738,7 @@ class TestGetMonthlyDividendsComparison:
 
 
 class TestGetDividendProjection:
-    def test_returns_400_for_invalid_parameters(self, client):
+    def test_returns_400_for_invalid_parameters(self, client, mock_db):
         with (
             patch(f"{MODULE}.calculate_average_annual_contributions") as average,
             patch(f"{MODULE}.project_portfolio_dividends") as project,
@@ -734,7 +753,7 @@ class TestGetDividendProjection:
         average.assert_not_called()
         project.assert_not_called()
 
-    def test_uses_average_annual_contributions_when_omitted(self, client):
+    def test_uses_average_annual_contributions_when_omitted(self, client, mock_db):
         with (
             patch(
                 f"{MODULE}.calculate_average_annual_contributions",
@@ -752,19 +771,16 @@ class TestGetDividendProjection:
             reinvest=True,
         )
         assert response.status_code == 200
-        assert response.get_json() == {"data": {"years": 10}}
+        assert response.get_json() == {"data": {"years": 10}, "currency": None}
 
-    def test_uses_supplied_annual_contributions(self, client):
+    def test_uses_supplied_annual_contributions(self, client, mock_db):
         with (
-            patch(
-                f"{MODULE}.calculate_average_annual_contributions"
-            ) as average,
+            patch(f"{MODULE}.calculate_average_annual_contributions") as average,
             patch(f"{MODULE}.project_portfolio_dividends") as project,
         ):
             project.return_value.as_dict.return_value = {"years": 5}
             response = client.get(
-                "/dividend-projection"
-                "?annual_contributions=1200&years=5&reinvest=false"
+                "/dividend-projection?annual_contributions=1200&years=5&reinvest=false"
             )
 
         average.assert_not_called()
@@ -774,4 +790,4 @@ class TestGetDividendProjection:
             reinvest=False,
         )
         assert response.status_code == 200
-        assert response.get_json() == {"data": {"years": 5}}
+        assert response.get_json() == {"data": {"years": 5}, "currency": None}

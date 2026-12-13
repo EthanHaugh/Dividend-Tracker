@@ -150,6 +150,7 @@ class TestSyncAccountSummary:
         sync_account_summary()
 
         assert existing_metadata.account_value == Decimal("12000.00")
+        assert existing_metadata.account_currency == "USD"
         mock_db_session.add.assert_not_called()
         mock_db_session.commit.assert_called_once()
 
@@ -186,6 +187,7 @@ class TestSyncAccountSummary:
         assert isinstance(created, AccountMetadata)
         assert created.account_value == Decimal("12000.00")
         assert created.estimated_deposits == Decimal("1000.00")
+        assert created.account_currency == "USD"
         mock_db_session.commit.assert_called_once()
 
 
@@ -243,6 +245,14 @@ REPORT_LIST_PAYLOAD = [
 
 
 class TestDownloadAndProcessReport:
+    @pytest.fixture(autouse=True)
+    def mock_report_currency_validation(self):
+        with patch(
+            "celery_service.services.sync_service.get_dividend_csv_currency",
+            return_value="GBP",
+        ) as validator:
+            yield validator
+
     def _make_responses(self, mock_requests, report_list=None, csv_content=b"csv,data"):
         """Configure requests.get to return the report list then the CSV download."""
         list_response = MagicMock(
@@ -318,6 +328,25 @@ class TestDownloadAndProcessReport:
         ):
             download_and_process_report(99, 2024)
 
+        mock_remove.assert_called_once_with("dividend_99_2024.csv")
+
+    def test_currency_mismatch_is_checked_before_existing_data_is_deleted(
+        self, mock_db_session, mock_requests
+    ):
+        self._make_responses(mock_requests)
+        with (
+            patch(
+                "celery_service.services.sync_service.get_dividend_csv_currency",
+                side_effect=ValueError("currency mismatch"),
+            ),
+            patch("builtins.open", mock_open()),
+            patch("celery_service.services.sync_service.os.remove") as mock_remove,
+            pytest.raises(ValueError, match="currency mismatch"),
+        ):
+            download_and_process_report(99, 2024)
+
+        mock_db_session.delete.assert_not_called()
+        mock_db_session.execute.assert_not_called()
         mock_remove.assert_called_once_with("dividend_99_2024.csv")
 
     def test_tmp_file_uses_unique_name(self, mock_db_session, mock_requests):

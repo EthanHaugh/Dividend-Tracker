@@ -61,10 +61,16 @@ def _sort_query(
     return query
 
 
+def _get_account_currency() -> str | None:
+    account_metadata = db.session.query(AccountMetadata).one_or_none()
+    return account_metadata.account_currency if account_metadata else None
+
+
 @dividends_bp.route("/open-positions", methods=["GET"])
 def get_open_positions():
     query = db.session.query(Company).all()
-    return jsonify([c.asdict() for c in query]), 200
+    currency = _get_account_currency()
+    return jsonify([{**c.asdict(), "currency": currency} for c in query]), 200
 
 
 @dividends_bp.route("/health", methods=["GET"])
@@ -86,15 +92,20 @@ def get_yearly_dividends():
         if not query:
             return jsonify({"error": "No yearly dividends found"}), 404
         return (
-            [query.asdict()],
+            [{**query.asdict(), "currency": _get_account_currency()}],
             200,
         )
 
-    return jsonify([yd.asdict() for yd in query.all()]), 200
+    currency = _get_account_currency()
+    return (
+        jsonify([{**yd.asdict(), "currency": currency} for yd in query.all()]),
+        200,
+    )
 
 
 @dividends_bp.route("/trailing-twelve-months", methods=["GET"])
 def get_trailing_twelve_months():
+    currency = _get_account_currency()
     ttm = (
         db.session.query(MonthlyDividends)
         .order_by(MonthlyDividends.year.desc(), MonthlyDividends.month.desc())
@@ -114,6 +125,7 @@ def get_trailing_twelve_months():
                 {
                     "total_dividends": 0.0,
                     "average_monthly_income": 0.0,
+                    "currency": currency,
                     "year_over_year_increase": {
                         "amount": 0.0,
                         "percentage": None,
@@ -134,6 +146,7 @@ def get_trailing_twelve_months():
             {
                 "total_dividends": ttm_total,
                 "average_monthly_income": round(ttm_total / 12, 2),
+                "currency": currency,
                 "year_over_year_increase": {
                     "amount": yoy_increase,
                     "percentage": percentage,
@@ -147,7 +160,15 @@ def get_trailing_twelve_months():
 @dividends_bp.route("/total-dividends", methods=["GET"])
 def get_total_dividends():
     total = db.session.query(func.sum(YearlyDividends.total_dividends)).scalar() or 0
-    return jsonify({"total_dividends": float(total)}), 200
+    return (
+        jsonify(
+            {
+                "total_dividends": float(total),
+                "currency": _get_account_currency(),
+            }
+        ),
+        200,
+    )
 
 
 @dividends_bp.route("/monthly-dividends-comparison", methods=["GET"])
@@ -159,6 +180,7 @@ def get_monthly_dividends_comparison():
     except ValidationError as e:
         return jsonify({"error": "Bad Request", "details": e.errors()}), 400
 
+    currency = _get_account_currency()
     available_years_query = (
         db.session.query(MonthlyDividends.year)
         .distinct(MonthlyDividends.year)
@@ -168,7 +190,17 @@ def get_monthly_dividends_comparison():
     available_years = [row.year for row in available_years_query]
 
     if not available_years:
-        return jsonify({"available_years": [], "selected_years": [], "data": []}), 200
+        return (
+            jsonify(
+                {
+                    "available_years": [],
+                    "selected_years": [],
+                    "data": [],
+                    "currency": currency,
+                }
+            ),
+            200,
+        )
 
     selected_years = sorted(params.years)
     if len(params.years) == 0:
@@ -223,6 +255,7 @@ def get_monthly_dividends_comparison():
                 "available_years": available_years,
                 "selected_years": selected_years,
                 "data": response_data,
+                "currency": currency,
             }
         ),
         200,
@@ -273,6 +306,7 @@ def get_pie_chart_data():
                 "data": data,
                 "total_count": len(data),
                 "total_dividends": float(total_dividends),
+                "currency": _get_account_currency(),
             }
         ),
         200,
@@ -343,6 +377,7 @@ def list_company_totals():
                 "page": params.page,
                 "page_size": params.page_size,
                 "total_count": total_count,
+                "currency": _get_account_currency(),
             }
         ),
         200,
@@ -447,5 +482,6 @@ def get_dividend_projection():
             annual_contribution=float(annual_contributions),
             years=params.years,
             reinvest=params.reinvest,
-        ).as_dict()
+        ).as_dict(),
+        "currency": _get_account_currency(),
     }

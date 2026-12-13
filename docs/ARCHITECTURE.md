@@ -154,6 +154,10 @@ Key entities tracked by SQLAlchemy models:
 - **YearlyDividends**: Aggregated dividend totals by year
 - **AccountMetadata**: User account and portfolio information
 
+Dividend records preserve the payout currency separately from the price-per-share
+and withholding-tax currencies. Account metadata stores the Trading 212 account
+currency, which is the currency used for account-level totals and projections.
+
 ## API Endpoints
 
 Main endpoints provided by the backend:
@@ -162,6 +166,9 @@ Main endpoints provided by the backend:
 - `GET /yearly-dividends` - Get yearly dividend totals (filterable by year)
 - `GET /total-dividends` - Get total dividends across all time
 - `GET /health` - Health check endpoint
+
+Monetary aggregate responses include their currency code; dividend detail
+responses include the payout and withholding-tax currencies.
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup instructions and testing details.
 

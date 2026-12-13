@@ -5,13 +5,18 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from celery_service.services.utils import (
+    get_dividend_csv_currency,
     process_dividend_csv,
 )
 from database.models import Company, MonthlyDividends, YearlyDividends
 
 MODULE = "celery_service.services.utils"
 
-CSV_HEADERS = "Action,Time,Name,No. of shares,Price / share,Currency (Price / share),Exchange rate,Total,Withholding tax,Currency (Withholding tax),Notes\n"
+CSV_HEADERS = (
+    "Action,Time,Name,No. of shares,Price / share,Currency (Price / share),"
+    "Exchange rate,Total,Currency (Total),Withholding tax,"
+    "Currency (Withholding tax),Notes\n"
+)
 
 
 def make_csv(*rows: dict) -> str:
@@ -21,8 +26,11 @@ def make_csv(*rows: dict) -> str:
         lines.append(
             f"Dividend,{row.get('Time') if row.get('Time') else None},{row.get('Name', 'Apple Inc.')},"
             f"{row.get('No. of shares', '10')},{row.get('Price / share', '1.00')},"
-            f"{row.get('Currency (Price / share)', 'USD')},1.0,"
-            f"{row.get('Total', '10.00')},0,USD,\n"
+            f"{row.get('Currency (Price / share)', 'USD')},"
+            f"{row.get('Exchange rate', '0.743246')},"
+            f"{row.get('Total', '10.00')},{row.get('Currency (Total)', 'GBP')},"
+            f"{row.get('Withholding tax', '0')},"
+            f"{row.get('Currency (Withholding tax)', 'USD')},\n"
         )
     return "".join(lines)
 
@@ -32,6 +40,60 @@ def mock_db_session():
     with patch(f"{MODULE}.db") as mock_db:
         mock_db.session = MagicMock()
         yield mock_db.session
+
+
+class TestGetDividendCsvCurrency:
+    def test_reads_currency_from_total_column(self, tmp_path):
+        csv_path = tmp_path / "dividends.csv"
+        csv_path.write_text(
+            make_csv(
+                {
+                    "Currency (Price / share)": "USD",
+                    "Currency (Total)": "GBP",
+                    "Withholding tax": "",
+                    "Currency (Withholding tax)": "",
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        assert get_dividend_csv_currency(str(csv_path), expected_currency="GBP") == "GBP"
+
+    def test_empty_csv_returns_expected_currency_or_none(self, tmp_path):
+        csv_path = tmp_path / "empty.csv"
+        blank_row = ",".join([""] * 12)
+        csv_path.write_text(f"{CSV_HEADERS}{blank_row}\n", encoding="utf-8")
+
+        assert get_dividend_csv_currency(str(csv_path)) is None
+        assert get_dividend_csv_currency(str(csv_path), "gbp") == "GBP"
+
+    def test_rejects_missing_required_headers(self, tmp_path):
+        csv_path = tmp_path / "invalid.csv"
+        csv_path.write_text("Action,Total\nDividend,1.00\n", encoding="utf-8")
+
+        with pytest.raises(ValueError, match="missing required columns"):
+            get_dividend_csv_currency(str(csv_path))
+
+    @pytest.mark.parametrize(
+        ("row", "error"),
+        [
+            ({"Currency (Total)": ""}, "Currency \\(Total\\)"),
+            ({"Currency (Price / share)": ""}, "Currency \\(Price / share\\)"),
+            (
+                {
+                    "Withholding tax": "0.25",
+                    "Currency (Withholding tax)": "",
+                },
+                "Currency \\(Withholding tax\\)",
+            ),
+        ],
+    )
+    def test_rejects_missing_row_currency(self, tmp_path, row, error):
+        csv_path = tmp_path / "invalid_currency.csv"
+        csv_path.write_text(make_csv(row), encoding="utf-8")
+
+        with pytest.raises(ValueError, match=error):
+            get_dividend_csv_currency(str(csv_path))
 
 
 class TestProcessDividendCsv:
@@ -75,6 +137,8 @@ class TestProcessDividendCsv:
         added = mock_db_session.add.call_args_list[0][0][0]
         assert added.company_id == known_company.id
         assert added.total_payment == Decimal("15.00")
+        assert added.total_payment_currency == "GBP"
+        assert added.price_share_currency == "USD"
 
     def test_falls_back_to_placeholder_for_unknown_company(self, mock_db_session):
         placeholder = MagicMock(id=0, total_payments=Decimal(0))
@@ -133,6 +197,54 @@ class TestProcessDividendCsv:
             process_dividend_csv("dividends.csv", report_id=1, year=2024)
 
         assert placeholder.total_payments == Decimal("7.00")
+
+    def test_rejects_mixed_total_currencies_before_writing(self, mock_db_session):
+        csv_content = make_csv(
+            {"Total": "10.00", "Currency (Total)": "GBP"},
+            {"Total": "12.00", "Currency (Total)": "USD"},
+        )
+
+        with (
+            patch("builtins.open", return_value=io.StringIO(csv_content)),
+            pytest.raises(ValueError, match="multiple payout currencies"),
+        ):
+            process_dividend_csv("dividends.csv", report_id=1, year=2024)
+
+        mock_db_session.add.assert_not_called()
+
+    def test_rejects_payout_currency_that_differs_from_account_currency(
+        self, mock_db_session
+    ):
+        csv_content = make_csv({"Total": "10.00", "Currency (Total)": "GBP"})
+
+        with (
+            patch("builtins.open", return_value=io.StringIO(csv_content)),
+            pytest.raises(ValueError, match="does not match account currency USD"),
+        ):
+            process_dividend_csv(
+                "dividends.csv",
+                report_id=1,
+                year=2024,
+                expected_currency="USD",
+            )
+
+        mock_db_session.add.assert_not_called()
+
+    def test_rejects_rows_when_currency_validation_returns_none(
+        self, mock_db_session
+    ):
+        csv_content = make_csv(
+            {"Name": "Apple Inc.", "Total": "10.00", "Time": "2024-06-15T12:30:00"}
+        )
+
+        with (
+            patch("builtins.open", return_value=io.StringIO(csv_content)),
+            patch(f"{MODULE}._validate_dividend_rows_currency", return_value=None),
+            pytest.raises(ValueError, match="contains no payout currency"),
+        ):
+            process_dividend_csv("dividends.csv", report_id=1, year=2024)
+
+        mock_db_session.query.assert_not_called()
 
     def test_calculates_yoy_increase_correctly(self, mock_db_session):
         placeholder = MagicMock(id=0, total_payments=Decimal(0))

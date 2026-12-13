@@ -28,6 +28,7 @@ from sqlalchemy.exc import IntegrityError
 from utils.endpoint_utils import end_of_or_today
 
 from celery_service.services.utils import (
+    get_dividend_csv_currency,
     process_dividend_csv,
 )
 
@@ -114,12 +115,14 @@ def sync_account_summary() -> None:
             account_value=current_value,
             estimated_deposits=estimated_deposits,
             estimated_contribution_year=estimated_yearly_contribution,
+            account_currency=response_data.currency,
         )
         db.session.add(account_metadata)
     else:
         account_metadata.account_value = current_value
         account_metadata.estimated_deposits = estimated_deposits
         account_metadata.estimated_contribution_year = estimated_yearly_contribution
+        account_metadata.account_currency = response_data.currency
 
     db.session.commit()
 
@@ -191,33 +194,48 @@ def download_and_process_report(report_id: int, year: int) -> None:
     with open(tmp_path, "wb") as f:
         f.write(csv_response.content)
 
-    # Clear out any existing data for this year before re-inserting
-    if existing_report := (
-        db.session.query(DividendReport)
-        .filter(extract("year", DividendReport.time_from) == year)
-        .one_or_none()
-    ):
-        db.session.delete(existing_report)
-        db.session.execute(delete(Dividend).where(Dividend.year == year))
-        db.session.execute(delete(YearlyDividends).where(YearlyDividends.year == year))
-        db.session.commit()
-
     try:
-        db.session.add(
-            DividendReport(
-                report_id=dividend_history.reportId,
-                time_from=datetime.fromisoformat(dividend_history.timeFrom),
-                time_to=datetime.fromisoformat(dividend_history.timeTo),
-                created_at=datetime.now(tz=UTC).date(),
-            )
+        account_metadata = db.session.query(AccountMetadata).first()
+        expected_currency = (
+            account_metadata.account_currency if account_metadata else None
         )
-        db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        logger.warning(f"DividendReport {report_id} already exists — skipping insert.")
+        report_currency = get_dividend_csv_currency(tmp_path, expected_currency)
 
-    try:
-        process_dividend_csv(tmp_path, dividend_history.reportId, year)
+        # Clear out any existing data for this year before re-inserting
+        if existing_report := (
+            db.session.query(DividendReport)
+            .filter(extract("year", DividendReport.time_from) == year)
+            .one_or_none()
+        ):
+            db.session.delete(existing_report)
+            db.session.execute(delete(Dividend).where(Dividend.year == year))
+            db.session.execute(
+                delete(YearlyDividends).where(YearlyDividends.year == year)
+            )
+            db.session.commit()
+
+        try:
+            db.session.add(
+                DividendReport(
+                    report_id=dividend_history.reportId,
+                    time_from=datetime.fromisoformat(dividend_history.timeFrom),
+                    time_to=datetime.fromisoformat(dividend_history.timeTo),
+                    created_at=datetime.now(tz=UTC).date(),
+                )
+            )
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            logger.warning(
+                f"DividendReport {report_id} already exists — skipping insert."
+            )
+
+        process_dividend_csv(
+            tmp_path,
+            dividend_history.reportId,
+            year,
+            expected_currency=report_currency,
+        )
     finally:
         os.remove(tmp_path)
 

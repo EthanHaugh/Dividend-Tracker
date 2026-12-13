@@ -103,11 +103,13 @@ class Dividend(Base, BaseModel):
     year: Mapped[int] = mapped_column(nullable=False)
     total_payment: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     number_of_shares: Mapped[float] = mapped_column(nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), default="GBP", nullable=False)
+    total_payment_currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    price_share_currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    exchange_rate: Mapped[Decimal | None] = mapped_column(Numeric(12, 8), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     withholding_tax: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=True)
-    withholding_tax_currency: Mapped[Decimal] = mapped_column(
-        String(3), default="GBP", nullable=True
+    withholding_tax_currency: Mapped[str | None] = mapped_column(
+        String(3), nullable=True
     )
 
     # Relationships
@@ -128,7 +130,9 @@ class Dividend(Base, BaseModel):
             "year": self.year,
             "total_payment": self.total_payment,
             "number_of_shares": self.number_of_shares,
-            "currency": self.currency,
+            "total_payment_currency": self.total_payment_currency,
+            "price_share_currency": self.price_share_currency,
+            "exchange_rate": self.exchange_rate,
             "created_at": self.created_at,
             "withholding_tax": self.withholding_tax,
             "withholding_tax_currency": self.withholding_tax_currency,
@@ -204,6 +208,7 @@ class AccountMetadata(Base, BaseModel):
     estimated_contribution_year: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, server_default="0.0"
     )
+    account_currency: Mapped[str] = mapped_column(String(3), nullable=False)
     initial_deposit_date: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now()
     )

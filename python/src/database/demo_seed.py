@@ -65,8 +65,9 @@ def seed_demo_data() -> None:
                     payment_date=date(year, month, 15),
                     year=year,
                     total_payment=payment,
+                    total_payment_currency="GBP",
                     number_of_shares=company.quantity,
-                    currency="USD",
+                    price_share_currency="USD",
                 )
                 db.session.add(dividend)
                 company_total += payment
@@ -101,6 +102,7 @@ def seed_demo_data() -> None:
             account_value=Decimal("38500.00"),
             estimated_deposits=Decimal("31000.00"),
             estimated_contribution_year=Decimal("8000.00"),
+            account_currency="GBP",
             initial_deposit_date=datetime(2022, 1, 10, tzinfo=UTC),
         )
     )
