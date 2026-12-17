@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   AccountCashResponse,
-  DividendProjectionsResponse,
+  DividendProjectionApiResponse,
   ListAvailableTickersResponse,
   ListCompanyDividendsResponse,
   ListDividendsResponse,
@@ -194,12 +194,13 @@ export function useHealthCheck() {
 }
 
 export function useGetDividendProjections(years: number | null, reinvest: boolean | null, monthlyContribution: number | null) {
-  const { data: fullData, ...rest } = useFetch<{ data: DividendProjectionsResponse }>(
+  const { data: fullData, ...rest } = useFetch<DividendProjectionApiResponse>(
     `${BASE_URL}/dividend-projection?years=${years}&reinvest=${reinvest}&annual_contributions=${(monthlyContribution ?? 0) * 12}`
   );
 
   return {
     data: fullData?.data || null,
+    currency: fullData?.currency ?? null,
     ...rest,
   };
 }

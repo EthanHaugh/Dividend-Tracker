@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { DividendsTable } from "../../../components/dividends-table/dividends-table"
 import { useListAvailableTickers, useListCompanyTotals } from "../../../hooks/api.hooks"
 import { mockHeaderData, mockTableData } from "./mocks"
+import { formatCurrency } from "../../../utils/currency";
 
 vi.mock('../../../components/dividends-table-row-expand/dividends-table-row-expand.tsx', () => ({
     DividendsTableRowExpand: () => <div data-testid="mock-row-expand">Hello World</div>
@@ -24,7 +25,8 @@ describe('Test Dividends Table', () => {
                 data: [],
                 page: 1,
                 page_size: 10,
-                total_count: 0
+                total_count: 0,
+                currency: null,
             },
             isLoading: false,
             error: null,
@@ -75,7 +77,7 @@ describe('Test Dividends Table', () => {
         expect(screen.getByText('Dividend Payers')).toBeDefined()
 
         expect(screen.getByText('Aviva')).toBeDefined()
-        expect(screen.getByText('£ 771.65')).toBeDefined()
+        expect(screen.getByText(formatCurrency(771.65, "USD"))).toBeDefined()
     })
 
     test('Search input triggers debounced search', async () => {
@@ -102,9 +104,9 @@ describe('Test Dividends Table', () => {
         render(<DividendsTable />)
 
         // Check currency formatting is applied correctly
-        expect(screen.getByText('£ 771.65')).toBeDefined()
-        expect(screen.getByText('£ 382.93')).toBeDefined()
-        expect(screen.getByText('£ 91.45')).toBeDefined()
+        expect(screen.getByText(formatCurrency(771.65, "USD"))).toBeDefined()
+        expect(screen.getByText(formatCurrency(382.93, "USD"))).toBeDefined()
+        expect(screen.getByText(formatCurrency(91.45, "USD"))).toBeDefined()
     })
 
     test('Last Payment Date column renders correctly', () => {

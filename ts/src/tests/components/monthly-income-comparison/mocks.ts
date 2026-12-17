@@ -1,5 +1,6 @@
 export const mockNormalUseGetMonthlyDividendsComparison = {
     data: {
+        currency: "USD",
         available_years: [2022, 2023, 2024],
         selected_years: [2022, 2023, 2024],
         data: [
@@ -14,6 +15,7 @@ export const mockNormalUseGetMonthlyDividendsComparison = {
 
 export const mockFutureUseGetMonthlyDividendsCompariosn = {
     data: {
+        currency: "USD",
         available_years: [2025, 2026],
         selected_years: [2025, 2026],
         data: [

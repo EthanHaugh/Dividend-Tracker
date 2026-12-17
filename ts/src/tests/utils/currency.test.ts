@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatCurrency } from "../../utils/currency";
+import { formatCurrency, getCurrencySymbol } from "../../utils/currency";
 
 describe("formatCurrency", () => {
   test.each([
@@ -12,5 +12,9 @@ describe("formatCurrency", () => {
     expect(formatted).toContain(symbol);
     expect(formatted).not.toContain(currency);
     expect(formatted).toContain("12.35");
+  });
+
+  test("returns the locale currency symbol", () => {
+    expect(getCurrencySymbol("USD")).toBe("$");
   });
 });

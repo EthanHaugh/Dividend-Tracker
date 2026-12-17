@@ -5,6 +5,7 @@ import { DividendPayment } from "../../models/models";
 import { useState, useEffect, useRef } from "react";
 import { DividendsTableRowExpand } from "../dividends-table-row-expand/dividends-table-row-expand";
 import { DividendsTableHeader } from "./dividends-table-header";
+import { formatCurrency } from "../../utils/currency";
 
 type ColumnsType<T extends object> = GetProp<TableProps<T>, "columns">;
 
@@ -58,7 +59,13 @@ export function DividendsTable() {
     {
       title: "Total Payment",
       dataIndex: "total_payments",
-      render: (payment: string) => <span>£ {Number(payment).toFixed(2)}</span>,
+      render: (payment: string) => (
+        <span>
+          {companyTotalsData?.currency
+            ? formatCurrency(Number(payment), companyTotalsData.currency)
+            : "—"}
+        </span>
+      ),
       key: "total_payments",
       width: "15%",
       sorter: true,

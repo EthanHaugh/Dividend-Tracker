@@ -3,6 +3,7 @@ import { useGetPieChartData } from "../../hooks/api.hooks";
 import { CircularProgress, Typography } from "@mui/material";
 import { PieValueType } from "@mui/x-charts";
 import { Empty } from "antd";
+import { formatCurrency } from "../../utils/currency";
 
 function generateColorPalette(count: number): string[] {
   const colors: string[] = [];
@@ -35,10 +36,19 @@ export function DonutChart() {
     color: colors[index],
   })) ?? [];
 
+  if (isLoading) {
+    return <CircularProgress size={48} />;
+  }
+
+  if (data?.data.length === 0) {
+    return <Empty />;
+  }
+
+  if (data?.data.length && !data.currency) {
+    return <Empty description="Account currency is unavailable for pie chart values" />;
+  }
+
   return (
-    isLoading ? (
-      <CircularProgress size={48} />
-    ) : !isLoading && data?.data.length === 0 ? <Empty /> : (
       <>
         <Typography
           variant="subtitle1"
@@ -58,7 +68,9 @@ export function DonutChart() {
               faded: { additionalRadius: -4, color: "gray" },
               valueFormatter: (item) => {
                 const percentage = percentageMap[item.id as string] ?? 0;
-                return `£${Number(item.value).toFixed(2)} (${percentage.toFixed(2)}%)`;
+                return data?.currency
+                  ? `${formatCurrency(Number(item.value), data.currency)} (${percentage.toFixed(2)}%)`
+                  : "—";
               },
             },
           ]}
@@ -67,7 +79,6 @@ export function DonutChart() {
           hideLegend
         />
       </>
-    )
   );
 }
 

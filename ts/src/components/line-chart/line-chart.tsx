@@ -2,6 +2,7 @@ import { LineChart } from "@mui/x-charts/LineChart";
 import { useGetYearlyDividends } from "../../hooks/api.hooks";
 import { CircularProgress } from "@mui/material";
 import { Empty } from "antd";
+import { formatCurrency, getCurrencySymbol } from "../../utils/currency";
 
 const AXIS_COLOUR = "rgba(255,255,255,0.5)"
 
@@ -11,9 +12,14 @@ const DividendsLineChart = () => {
 
   const years = data?.map((item) => item.year.toString()) ?? [];
   const dataPoints = data?.map((item) => item.total_dividends) ?? [];
+  const currency = data?.[0]?.currency;
 
   if (isLoading) {
     return <CircularProgress size={48} />;
+  }
+
+  if (data?.length && !currency) {
+    return <Empty description="Account currency is unavailable for yearly dividends" />;
   }
 
   return (
@@ -30,14 +36,15 @@ const DividendsLineChart = () => {
           labelStyle: { fill: AXIS_COLOUR },
         }]}
         yAxis={[{
-          label: "Dividends (£)",
+          label: currency ? `Dividends (${getCurrencySymbol(currency)})` : "Dividends",
           tickLabelStyle: { fill: AXIS_COLOUR },
           labelStyle: { fill: AXIS_COLOUR },
         }]}
         series={[{
           data: dataPoints,
           label: "Total Dividends",
-          valueFormatter: (value) => `£${Number(value).toFixed(2)}`,
+          valueFormatter: (value) =>
+            currency ? formatCurrency(Number(value), currency) : "—",
         }]}
         width={600}
         height={450}

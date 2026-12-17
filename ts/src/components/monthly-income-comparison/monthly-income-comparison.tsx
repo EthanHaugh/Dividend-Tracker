@@ -5,6 +5,7 @@ import { CircularProgress } from "@mui/material";
 import { LineChart, LineSeries } from "@mui/x-charts/LineChart";
 
 import { useGetMonthlyDividendsComparison } from "../../hooks/api.hooks";
+import { formatCurrency, getCurrencySymbol } from "../../utils/currency";
 import styles from "./monthly-income-comparison.module.css";
 import { removeMonthlyOutliers } from "./outlier-removal";
 
@@ -19,6 +20,7 @@ const METRIC_OPTIONS: { label: string; value: MetricMode }[] = [
 
 export function MonthlyIncomeComparisonChart() {
     const { data, isLoading } = useGetMonthlyDividendsComparison();
+    const currency = data?.currency;
     const [selectedYears, setSelectedYears] = useState<number[]>([]);
     const [metricMode, setMetricMode] = useState<MetricMode>("monthly");
     const [removeOutliers, setRemoveOutliers] = useState<boolean>(true);
@@ -80,11 +82,12 @@ export function MonthlyIncomeComparisonChart() {
             return {
                 data: points,
                 label: `${year}`,
-                valueFormatter: (value: number | null) => `£${Number(value ?? 0).toFixed(2)}`,
+                valueFormatter: (value: number | null) =>
+                    currency ? formatCurrency(Number(value ?? 0), currency) : "—",
                 highlightScope: { fade: "global", highlight: "series" }
             };
         });
-    }, [metricMode, months, selectedYears, removeOutliers]);
+    }, [currency, metricMode, months, selectedYears, removeOutliers]);
 
     if (isLoading) {
         return <CircularProgress size={48} />;
@@ -92,6 +95,10 @@ export function MonthlyIncomeComparisonChart() {
 
     if (!data || availableYears.length === 0) {
         return <Empty description="No monthly dividend history available yet" />;
+    }
+
+    if (!currency) {
+        return <Empty description="Account currency is unavailable for monthly dividends" />;
     }
 
     return (
@@ -167,7 +174,9 @@ export function MonthlyIncomeComparisonChart() {
                         ]}
                         yAxis={[
                             {
-                                label: metricMode === "monthly" ? "Income (£)" : "Cumulative (£)",
+                                label: metricMode === "monthly"
+                                    ? `Income (${getCurrencySymbol(currency)})`
+                                    : `Cumulative (${getCurrencySymbol(currency)})`,
                                 tickLabelStyle: { fill: AXIS_COLOUR },
                                 labelStyle: { fill: AXIS_COLOUR },
                                 disableLine: true,

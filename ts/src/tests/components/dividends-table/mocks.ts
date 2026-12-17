@@ -2,6 +2,7 @@ import { DividendPayment, AvailableTicker } from "../../../models/models";
 
 export const mockTableData = {
     data: {
+        currency: "USD",
         data: [
             {
                 last_payment_date: "14-05-2026",

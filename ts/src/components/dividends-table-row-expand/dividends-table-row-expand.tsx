@@ -3,6 +3,7 @@ import { useListCompanyDividends } from "../../hooks/api.hooks";
 import { Table } from "antd";
 import { ColumnsType } from "antd/es/table";
 import { Dividend } from "../../models/models";
+import { formatCurrency } from "../../utils/currency";
 
 interface DividendsTableRowExpandProps {
   ticker: string;
@@ -35,7 +36,13 @@ export function DividendsTableRowExpand({
     {
       title: "Total Payment",
       dataIndex: "total_payment",
-      render: (payment: string) => <span>£ {Number(payment).toFixed(2)}</span>,
+      render: (payment: string, record) => (
+        <span>
+          {record.total_payment_currency
+            ? formatCurrency(Number(payment), record.total_payment_currency)
+            : "—"}
+        </span>
+      ),
       key: "total_payment",
     },
     {
@@ -49,11 +56,10 @@ export function DividendsTableRowExpand({
         if (!record?.withholding_tax_currency) {
           return `UNKNOWN ${record.withholding_tax}`
         }
-        return new Intl.NumberFormat(undefined, {
-          style: "currency",
-          currency: record.withholding_tax_currency,
-          currencyDisplay: "code",
-        }).format(Number(record?.withholding_tax));
+        return formatCurrency(
+          Number(record.withholding_tax),
+          record.withholding_tax_currency,
+        );
       },
       key: "withholding_tax",
     },

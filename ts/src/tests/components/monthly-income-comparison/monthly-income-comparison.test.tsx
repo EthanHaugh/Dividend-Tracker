@@ -24,6 +24,7 @@ const mockedUseGetMonthlyDividendsComparison = vi.mocked(
 );
 
 const mockComparisonData = {
+    currency: "USD",
     available_years: [2023, 2024],
     selected_years: [2023, 2024],
     data: [
@@ -156,9 +157,11 @@ describe("MonthlyIncomeComparisonChart", () => {
 
         const lastCall = lineChartSpy.mock.calls.at(-1)?.[0] as {
             series: Array<{ valueFormatter: (value: number | null) => string }>;
+            yAxis: Array<{ label: string }>;
         };
-        expect(lastCall.series[0].valueFormatter(12.345)).toBe("£12.35");
-        expect(lastCall.series[0].valueFormatter(null)).toBe("£0.00");
+        expect(lastCall.series[0].valueFormatter(12.345)).toBe("$12.35");
+        expect(lastCall.series[0].valueFormatter(null)).toBe("$0.00");
+        expect(lastCall.yAxis[0].label).toBe("Income ($)");
     });
 
     test("shows a spinner while monthly comparison data is loading", () => {
@@ -289,6 +292,7 @@ describe("MonthlyIncomeComparisonChart", () => {
     test("shows empty state when there is no monthly data", () => {
         mockedUseGetMonthlyDividendsComparison.mockReturnValue({
             data: {
+                currency: null,
                 available_years: [],
                 selected_years: [],
                 data: [],
@@ -303,5 +307,21 @@ describe("MonthlyIncomeComparisonChart", () => {
         expect(
             screen.getByText("No monthly dividend history available yet"),
         ).toBeDefined();
+    });
+
+    test("shows an explicit state when account currency is missing", () => {
+        mockedUseGetMonthlyDividendsComparison.mockReturnValue({
+            data: { ...mockComparisonData, currency: null },
+            isLoading: false,
+            error: null,
+            statusCode: undefined,
+        });
+
+        render(<MonthlyIncomeComparisonChart />);
+
+        expect(
+            screen.getByText("Account currency is unavailable for monthly dividends"),
+        ).toBeDefined();
+        expect(screen.queryByTestId("line-chart")).toBeNull();
     });
 });

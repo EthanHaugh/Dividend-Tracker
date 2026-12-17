@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { useListCompanyDividends } from '../../../hooks/api.hooks'
 import { mockData } from './mocks'
 import userEvent from '@testing-library/user-event'
+import { formatCurrency } from '../../../utils/currency'
 
 vi.mock('../../../hooks/api.hooks.ts', () => ({
     useListCompanyDividends: vi.fn(),
@@ -60,6 +61,7 @@ describe('Test Dividends Table Row Expansion', () => {
 
         // Can't use `getByText` here, multiple rows, each displays the ticker
         expect(screen.getAllByText('MSFT_US_EQ')).toBeDefined()
+        expect(screen.getAllByText(formatCurrency(0.43, "USD"))).toHaveLength(5)
     })
 
     test('Withholding Tax Rendering', () => {
@@ -103,6 +105,6 @@ describe('Test Dividends Table Row Expansion', () => {
 
         expect(screen.getAllByText("—")).toHaveLength(4)
 
-        expect(screen.getByText(/USD\s+1\.00/)).toBeDefined()
+        expect(screen.getByText(formatCurrency(1, "USD"))).toBeDefined()
     })
 })

@@ -4,6 +4,7 @@ import { useGetDividendProjections } from "../../hooks/api.hooks";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { CalendarOutlined, FullscreenExitOutlined, FullscreenOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import styles from './projection-chart.module.css'
+import { getCurrencySymbol, formatCurrency } from "../../utils/currency";
 
 const AXIS_COLOUR = "rgba(255,255,255,0.5)";
 const PORTFOLIO_AXIS_ID = "portfolio-value-axis";
@@ -23,7 +24,7 @@ export function DividendProjectionsChart() {
         "dividends",
     ]);
 
-    const { data, isLoading } = useGetDividendProjections(projectionYears, reinvest, monthlyContribution);
+    const { data, isLoading, currency } = useGetDividendProjections(projectionYears, reinvest, monthlyContribution);
 
     const onReinvestChange = (value: boolean) => {
         setReinvest(value)
@@ -43,19 +44,21 @@ export function DividendProjectionsChart() {
         data?.years.map((item) => item.portfolio_value) ?? [];
 
     const showPortfolioValue = visibleSeries.includes("portfolioValue");
+    const formatProjectionCurrency = (value: number | null) =>
+        currency ? formatCurrency(Number(value ?? 0), currency) : "—";
 
     const allSeries = [
         {
             key: "dividends" as const,
             data: dividendDataPoints,
             label: "Total Dividends",
-            valueFormatter: (value: number | null) => `£${Number(value).toFixed(2)}`,
+            valueFormatter: formatProjectionCurrency,
         },
         {
             key: "contributions" as const,
             data: contributionDataPoints,
             label: "Annual Contribution",
-            valueFormatter: (value: number | null) => `£${Number(value).toFixed(2)}`,
+            valueFormatter: formatProjectionCurrency,
             color: "rgba(255,255,255,0.25)",
             showMark: false,
         },
@@ -63,13 +66,17 @@ export function DividendProjectionsChart() {
             key: "portfolioValue" as const,
             data: portfolioValueDataPoints,
             label: "Portfolio Value",
-            valueFormatter: (value: number | null) => `£${Number(value).toFixed(2)}`,
+            valueFormatter: formatProjectionCurrency,
             yAxisId: PORTFOLIO_AXIS_ID,
             color: "#5ac8fa",
         },
     ];
 
     const series = allSeries.filter((s) => visibleSeries.includes(s.key));
+
+    if (!isLoading && data && !currency) {
+        return <Empty description="Account currency is unavailable for projections" />;
+    }
 
     return (
         <>
@@ -104,7 +111,7 @@ export function DividendProjectionsChart() {
                         <Col span={10} >
                             <Typography.Text className={styles.label}>Monthly Contribution</Typography.Text>
                             <InputNumber
-                                prefix="£"
+                                prefix={currency ? getCurrencySymbol(currency) : undefined}
                                 variant="filled"
                                 placeholder="Contribution / Month"
                                 onChange={onMonthlyContributionChange}

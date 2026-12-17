@@ -65,4 +65,18 @@ describe("useGetDividendProjections", () => {
     const params = new URL(requestUrl, "http://localhost").searchParams;
     expect(params.get("annual_contributions")).toBe("12000");
   });
+
+  test("returns the account currency with projection data", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: {}, currency: "USD" }),
+    });
+
+    const { result } = renderHook(() =>
+      useGetDividendProjections(10, true, 1000),
+    );
+
+    await waitFor(() => expect(result.current.currency).toBe("USD"));
+  });
 });

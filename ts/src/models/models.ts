@@ -18,6 +18,7 @@ export interface PieChartResponse {
     percentage: number;
   }[];
   total_count: number;
+  currency: string | null;
 }
 
 export interface ListDividendsResponse {
@@ -25,6 +26,7 @@ export interface ListDividendsResponse {
   page: number;
   page_size: number;
   total_count: number;
+  currency: string | null;
 }
 
 export interface DividendPayment {
@@ -40,6 +42,7 @@ export interface YearlyDividendsResponse {
   id: number;
   total_dividends: number;
   yoy_increase: number;
+  currency: string | null;
 }
 
 export interface TrailingTwelveMonthsResponse {
@@ -81,7 +84,7 @@ export interface Dividend {
   ticker: string;
   payment_date: string;
   total_payment: string;
-  currency: string;
+  total_payment_currency: string | null;
   withholding_tax: string | null;
   withholding_tax_currency: string | null;
 }
@@ -118,6 +121,11 @@ export interface DividendProjectionsResponse {
   years: DividendProjectionYears[]
 }
 
+export interface DividendProjectionApiResponse {
+  data: DividendProjectionsResponse;
+  currency: string | null;
+}
+
 interface DividendProjectionYears {
   annual_dividend: number,
   cumulative_contributions: number,
@@ -138,4 +146,5 @@ export interface MonthlyDividendsComparisonResponse {
   available_years: number[];
   selected_years: number[];
   data: MonthlyDividendsComparisonPoint[];
+  currency: string | null;
 }
