@@ -2,6 +2,12 @@ export interface AccountCashResponse {
   id: number;
   account_value: number;
   estimated_deposits: number;
+  account_currency: string | null;
+}
+
+export interface TotalDividendsResponse {
+  total_dividends: number;
+  currency: string | null;
 }
 
 export interface PieChartResponse {
@@ -39,6 +45,7 @@ export interface YearlyDividendsResponse {
 export interface TrailingTwelveMonthsResponse {
   average_monthly_income:  string;
   total_dividends:         string;
+  currency:                string | null;
   year_over_year_increase: YearOverYearIncrease;
 }
 

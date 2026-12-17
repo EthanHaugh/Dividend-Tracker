@@ -7,6 +7,7 @@ import {
   ListDividendsResponse,
   MonthlyDividendsComparisonResponse,
   PieChartResponse,
+  TotalDividendsResponse,
   YearlyDividendsResponse,
   TrailingTwelveMonthsResponse,
 } from "../models/models";
@@ -102,7 +103,7 @@ function useMutation<T>(onSuccess?: (data?: T) => void) {
 }
 
 export function useGetTotalDividends() {
-  return useFetch<{ total_dividends: number }>(`${BASE_URL}/total-dividends`, []);
+  return useFetch<TotalDividendsResponse>(`${BASE_URL}/total-dividends`, []);
 }
 
 export function useGetTrailingTwelveMonths() {

@@ -14,6 +14,7 @@ import {
   InfoCircleOutlined,
   PercentageOutlined,
 } from "@ant-design/icons";
+import { formatCurrency } from "../../utils/currency";
 
 export function HeaderCards() {
   const { data: totalDividends, isLoading: totalDividendsLoading } =
@@ -34,13 +35,14 @@ export function HeaderCards() {
       <Col span={5}>
         <InfoCard
           title="All Time Dividends"
-          value={`£ ${totalDividends?.total_dividends.toLocaleString(
-            undefined,
-            {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            },
-          )}`}
+          value={
+            totalDividends?.currency
+              ? formatCurrency(
+                  totalDividends.total_dividends,
+                  totalDividends.currency,
+                )
+              : "—"
+          }
           loading={totalDividendsLoading}
           suffix={<BankOutlined />}
         />
@@ -49,8 +51,11 @@ export function HeaderCards() {
         <InfoCard
           title="Trailing Twelve Months Avg."
           value={
-            ttmData?.total_dividends != null
-              ? `£ ${ttmData?.average_monthly_income}`
+            ttmData?.total_dividends != null && ttmData.currency
+              ? formatCurrency(
+                  Number(ttmData.average_monthly_income),
+                  ttmData.currency,
+                )
               : "—"
           }
           footerTitle="YoY Increase"
@@ -70,19 +75,24 @@ export function HeaderCards() {
       <Col span={5}>
         <InfoCard
           title="Portfolio Value"
-          value={`£ ${accountCash?.account_value.toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}`}
+          value={
+            accountCash?.account_currency
+              ? formatCurrency(
+                  accountCash.account_value,
+                  accountCash.account_currency,
+                )
+              : "—"
+          }
           loading={accountCashLoading}
           footerTitle="Est. Deposits"
-          footerValue={`£${accountCash?.estimated_deposits.toLocaleString(
-            undefined,
-            {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            },
-          )}`}
+          footerValue={
+            accountCash?.account_currency
+              ? formatCurrency(
+                  accountCash.estimated_deposits,
+                  accountCash.account_currency,
+                )
+              : "—"
+          }
           footerIcon={
             <Tooltip title="We don't have access to your deposit value, so we calculate this from total cost of shares minus your total dividends along with profit and loss">
               <InfoCircleOutlined />
